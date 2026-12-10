@@ -3,9 +3,7 @@ import Link from "next/link";
 import { BrandMark } from "@/components/shell/BrandMark";
 import { ModuleIcon } from "@/components/shell/ModuleIcon";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
-import { MODULES, toolPath } from "@/lib/modules";
-
-const TOOL_COUNT = MODULES.reduce((count, module) => count + module.tools.length, 0);
+import { SECTIONS, TOOL_COUNT, toolPath } from "@/lib/modules";
 
 export default function Home() {
   return (
@@ -28,11 +26,12 @@ export default function Home() {
           Civil engineering calculators for site
         </h1>
         <p className="mt-2 text-ink-2">
-          {TOOL_COUNT} calculators in {MODULES.length} modules. Everything runs on this phone,
+          {TOOL_COUNT} calculators in {SECTIONS.length} sections, set up for Philippine practice.
+          Everything runs on this phone,
           with no signal needed.
         </p>
 
-        {MODULES.map((module) => (
+        {SECTIONS.map((module) => (
           <section key={module.id} aria-labelledby={`module-${module.id}`} className="mt-7">
             <h2
               id={`module-${module.id}`}

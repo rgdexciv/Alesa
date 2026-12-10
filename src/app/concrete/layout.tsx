@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { ModuleHeader } from "@/components/shell/ModuleHeader";
 
-export default function ModuleLayout({ children }: { children: ReactNode }) {
+export default function SectionLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <ModuleHeader moduleId="concrete" />
+      <ModuleHeader sectionId="concrete" />
       {children}
     </>
   );

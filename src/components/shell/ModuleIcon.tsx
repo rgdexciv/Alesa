@@ -1,5 +1,14 @@
-import { BrickWall, Mountain, Ruler, Waves, type LucideProps } from "lucide-react";
-import type { Module } from "@/lib/modules";
+import {
+  ArrowLeftRight,
+  BrickWall,
+  Building2,
+  ClipboardList,
+  Mountain,
+  Ruler,
+  Waves,
+  type LucideProps,
+} from "lucide-react";
+import type { SectionId, TabId } from "@/lib/modules";
 
 /** I-beam cross-section, drawn to sit beside the Lucide set (24 px grid, 2 px stroke). */
 function BeamSection(props: LucideProps) {
@@ -23,14 +32,19 @@ function BeamSection(props: LucideProps) {
 
 const ICONS = {
   concrete: BrickWall,
+  estimate: ClipboardList,
   structural: BeamSection,
+  structure: BeamSection,
+  design: Building2,
   earthwork: Mountain,
+  site: Mountain,
   hydraulics: Waves,
   survey: Ruler,
-} satisfies Record<Module["id"], unknown>;
+  units: ArrowLeftRight,
+} satisfies Record<SectionId | TabId, unknown>;
 
-/** Decorative: always sits next to the module's name. */
-export function ModuleIcon({ id, className }: { id: Module["id"]; className?: string }) {
+/** Decorative: always sits next to the section or tab name. */
+export function ModuleIcon({ id, className }: { id: SectionId | TabId; className?: string }) {
   const Icon = ICONS[id];
   return <Icon aria-hidden="true" className={className} />;
 }
