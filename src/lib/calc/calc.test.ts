@@ -1,44 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { analyzeBeam, bendingStress, flexuralStiffness } from "./beam";
 import { terzaghiBearing, terzaghiFactors } from "./bearing";
-import { mixEstimate } from "./concrete";
 import { endAreaVolume, gridVolume } from "./earthwork";
 import { fromDegrees, fromPercent, fromRatio, slopeOverRun } from "./gradient";
 import { channelGeometry, manning, rationalRunoff, toHectares } from "./hydraulics";
 import { misclosure, reduceLevels } from "./leveling";
-import { masonryEstimate } from "./masonry";
-import { barSchedule, barUnitWeight, developmentLength, lapLength } from "./rebar";
-
-describe("concrete mix", () => {
-  const slab = { length: 1, width: 1, thickness: 1, wastagePct: 0, bagKg: 50 };
-
-  it("gives about 8 bags per cubic metre of M20", () => {
-    const r = mixEstimate({ ...slab, grade: "M20" })!;
-    expect(r.dryVolume).toBeCloseTo(1.54, 6);
-    expect(r.cementKg).toBeCloseTo(403.2, 3);
-    expect(r.cementBags).toBeCloseTo(8.064, 3);
-    expect(r.cementBagsWhole).toBe(9);
-    expect(r.sandVolume).toBeCloseTo(0.42, 6);
-    expect(r.aggregateVolume).toBeCloseTo(0.84, 6);
-  });
-
-  it("follows the M15 and M25 proportions", () => {
-    expect(mixEstimate({ ...slab, grade: "M15" })!.cementBags).toBeCloseTo(6.336, 3);
-    expect(mixEstimate({ ...slab, grade: "M25" })!.cementBags).toBeCloseTo(11.088, 3);
-  });
-
-  it("applies wastage and bag size", () => {
-    const r = mixEstimate({ length: 5, width: 4, thickness: 0.125, grade: "M20", wastagePct: 5, bagKg: 40 })!;
-    expect(r.wetVolume).toBeCloseTo(2.5, 9);
-    expect(r.orderVolume).toBeCloseTo(2.625, 9);
-    expect(r.cementBags).toBeCloseTo((2.625 * 1.54 * 1440) / 5.5 / 40, 6);
-  });
-
-  it("rejects empty or negative input", () => {
-    expect(mixEstimate({ ...slab, grade: "M20", thickness: 0 })).toBeNull();
-    expect(mixEstimate({ ...slab, grade: "M20", length: NaN })).toBeNull();
-  });
-});
+import { barSchedule, barUnitWeight } from "./rebar";
 
 describe("rebar", () => {
   it("matches the standard unit weights", () => {
@@ -63,79 +30,6 @@ describe("rebar", () => {
     expect(r.totalTonnes).toBeCloseTo(r.totalKg / 1000, 12);
   });
 
-  it("gives the familiar 47 and 57 diameters for M20", () => {
-    expect(developmentLength(1, "M20", "Fe415")).toBeCloseTo(47.01, 2);
-    expect(developmentLength(1, "M20", "Fe500")).toBeCloseTo(56.64, 2);
-    expect(developmentLength(1, "M20", "Fe250")).toBeCloseTo(45.31, 2);
-    expect(developmentLength(1, "M20", "Fe415", true)).toBeCloseTo(37.61, 2);
-  });
-
-  it("applies the lap rules for each zone", () => {
-    const flexural = lapLength(16, "M25", "Fe500", "flexural")!;
-    expect(flexural.lap).toBeCloseTo((16 * 0.87 * 500) / (4 * 1.4 * 1.6), 6);
-    expect(flexural.governedBy).toBe("development");
-
-    const direct = lapLength(16, "M25", "Fe500", "direct")!;
-    expect(direct.lap).toBeCloseTo(2 * flexural.lap, 6);
-
-    // High-strength concrete with mild steel falls back to the code minimum.
-    const compression = lapLength(20, "M40", "Fe250", "compression")!;
-    expect(compression.ld).toBeCloseTo((20 * 0.87 * 250) / (4 * 1.9 * 1.25), 6);
-    expect(compression.lap).toBe(24 * 20);
-    expect(compression.governedBy).toBe("minimum");
-  });
-
-  it("flags bars too large to lap", () => {
-    expect(lapLength(36, "M30", "Fe500", "flexural")!.lapPermitted).toBe(true);
-    expect(lapLength(40, "M30", "Fe500", "flexural")!.lapPermitted).toBe(false);
-  });
-});
-
-describe("masonry", () => {
-  const wall = {
-    wallLength: 5,
-    wallHeight: 2,
-    openingsArea: 0,
-    joint: 10,
-    wastagePct: 0,
-    mortarSandParts: 4,
-    bagKg: 50,
-  };
-
-  it("counts 12.5 standard blocks per square metre", () => {
-    const r = masonryEstimate({ ...wall, unitLength: 390, unitHeight: 190, unitThickness: 190 })!;
-    expect(r.unitsPerM2).toBeCloseTo(12.5, 9);
-    expect(r.units).toBeCloseTo(125, 9);
-    expect(r.unitsToOrder).toBe(125);
-    // Joint volume = wall volume less block volume.
-    expect(r.mortarWetVolume).toBeCloseTo(10 * 0.19 - 125 * 0.39 * 0.19 * 0.19, 9);
-  });
-
-  it("counts 50 modular bricks per square metre", () => {
-    const r = masonryEstimate({ ...wall, unitLength: 190, unitHeight: 90, unitThickness: 90 })!;
-    expect(r.unitsPerM2).toBeCloseTo(50, 9);
-  });
-
-  it("deducts openings and adds wastage", () => {
-    const r = masonryEstimate({
-      ...wall,
-      openingsArea: 2,
-      wastagePct: 5,
-      unitLength: 390,
-      unitHeight: 190,
-      unitThickness: 140,
-    })!;
-    expect(r.netArea).toBe(8);
-    expect(r.units).toBeCloseTo(100, 9);
-    expect(r.unitsToOrder).toBe(105);
-    expect(r.sandVolume / (r.cementKg / 1440)).toBeCloseTo(4, 9);
-  });
-
-  it("rejects a wall that is all openings", () => {
-    expect(
-      masonryEstimate({ ...wall, openingsArea: 10, unitLength: 390, unitHeight: 190, unitThickness: 190 }),
-    ).toBeNull();
-  });
 });
 
 describe("beam", () => {

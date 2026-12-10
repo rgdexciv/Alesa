@@ -1,11 +1,14 @@
 /**
  * Reinforcing bar weights, development lengths and lap splices.
- * Development and lap rules follow IS 456:2000 cl. 26.2.1 and 26.2.5.
+ * Development and splice rules follow NSCP 2015 Chapter 4 (ACI 318-14, 25.4 and 25.5).
  */
 import { isPos } from "./guards";
 
-/** Standard bar diameters, mm. */
-export const BAR_DIAMETERS = [6, 8, 10, 12, 16, 20, 25, 28, 32, 36, 40] as const;
+/** Deformed bar diameters to PNS 49, mm. */
+export const BAR_DIAMETERS = [10, 12, 16, 20, 25, 28, 32, 36, 40, 50] as const;
+
+/** Commercial bar lengths in the Philippines, m. */
+export const BAR_LENGTHS = [6, 7.5, 9, 10.5, 12] as const;
 
 /** Steel density, kg/m³. */
 export const STEEL_DENSITY = 7850;
@@ -55,82 +58,109 @@ export function barSchedule(lines: BarLine[]): BarScheduleResult {
   return { lines: results, totalLength, totalKg, totalTonnes: totalKg / 1000 };
 }
 
-export type ConcreteGrade = "M20" | "M25" | "M30" | "M35" | "M40";
+/** Bar grades to PNS 49: yield strength in MPa and the grade name used on site. */
+export const STEEL_GRADES = {
+  "230": { fy: 230, name: "Grade 33" },
+  "275": { fy: 275, name: "Grade 40" },
+  "415": { fy: 415, name: "Grade 60" },
+  "520": { fy: 520, name: "Grade 75" },
+} as const;
 
-/** Design bond stress for plain bars in tension, N/mm² (IS 456 cl. 26.2.1.1). */
-export const BOND_STRESS: Record<ConcreteGrade, number> = {
-  M20: 1.2,
-  M25: 1.4,
-  M30: 1.5,
-  M35: 1.7,
-  M40: 1.9,
-};
+export type SteelGrade = keyof typeof STEEL_GRADES;
 
-export type SteelGrade = "Fe250" | "Fe415" | "Fe500" | "Fe550";
+/** Specified concrete strengths as ordered on site (psi) and as used in NSCP (MPa). */
+export const CONCRETE_STRENGTHS = [
+  { psi: 2500, mpa: 17.2 },
+  { psi: 3000, mpa: 20.7 },
+  { psi: 3500, mpa: 24.1 },
+  { psi: 4000, mpa: 27.6 },
+  { psi: 5000, mpa: 34.5 },
+  { psi: 6000, mpa: 41.4 },
+] as const;
 
-export const STEEL_GRADES: Record<SteelGrade, { fy: number; deformed: boolean }> = {
-  Fe250: { fy: 250, deformed: false },
-  Fe415: { fy: 415, deformed: true },
-  Fe500: { fy: 500, deformed: true },
-  Fe550: { fy: 550, deformed: true },
-};
-
-/** Where the splice sits. */
-export type LapZone = "flexural" | "direct" | "compression";
-
-/** Largest bar that may be lap spliced, mm (IS 456 cl. 26.2.5.1). */
+/** Largest bar that may be lap spliced, mm (ACI 318-14 25.5.1.1). */
 export const MAX_LAP_DIAMETER = 36;
 
-/**
- * Development length, mm: Ld = d x 0.87 fy / (4 x bond stress).
- * Bond stress rises 60% for deformed bars and 25% for bars in compression.
- */
-export function developmentLength(
-  diameter: number,
-  concrete: ConcreteGrade,
-  steel: SteelGrade,
-  compression = false,
-): number {
-  const { fy, deformed } = STEEL_GRADES[steel];
-  const bond =
-    BOND_STRESS[concrete] * (deformed ? 1.6 : 1) * (compression ? 1.25 : 1);
-  return (diameter * 0.87 * fy) / (4 * bond);
+export interface TensionInput {
+  /** Bar diameter, mm */
+  diameter: number;
+  /** Concrete strength f'c, MPa */
+  fc: number;
+  /** Steel yield strength fy, MPa */
+  fy: number;
+  /** Horizontal bar with more than 300 mm of fresh concrete cast below it */
+  topBar: boolean;
+  epoxy: boolean;
+  /**
+   * Cover and spacing meet the short-equation conditions: clear cover at least
+   * one bar diameter, and clear spacing at least one diameter with code-minimum
+   * stirrups or ties, or at least two diameters without.
+   */
+  wellSpaced: boolean;
 }
 
-export interface LapResult {
-  /** Development length for the zone, mm */
+/**
+ * Tension development length before the 300 mm minimum, mm.
+ * ACI 318-14 Table 25.4.2.2, normal-weight concrete.
+ */
+export function tensionDevelopmentRaw(input: TensionInput): number {
+  const { diameter, fc, fy, topBar, epoxy, wellSpaced } = input;
+  // psi-t x psi-e need not exceed 1.7. Epoxy takes the 1.5 case (tight cover or spacing).
+  const psi = Math.min((topBar ? 1.3 : 1) * (epoxy ? 1.5 : 1), 1.7);
+  const divisor = diameter <= 20 ? (wellSpaced ? 2.1 : 1.4) : wellSpaced ? 1.7 : 1.1;
+  return ((fy * psi) / (divisor * Math.sqrt(fc))) * diameter;
+}
+
+/** Tension development length ld, mm. */
+export function tensionDevelopment(input: TensionInput): number {
+  return Math.max(tensionDevelopmentRaw(input), 300);
+}
+
+export type SpliceClass = "A" | "B";
+
+/** Tension lap splice, mm: Class A is 1.0 ld, Class B is 1.3 ld, never under 300 mm. */
+export function tensionLap(input: TensionInput, spliceClass: SpliceClass): number {
+  return Math.max((spliceClass === "B" ? 1.3 : 1) * tensionDevelopmentRaw(input), 300);
+}
+
+/** Compression development length ldc, mm (ACI 318-14 25.4.9). */
+export function compressionDevelopment(diameter: number, fc: number, fy: number): number {
+  return Math.max(Math.max((0.24 * fy) / Math.sqrt(fc), 0.043 * fy) * diameter, 200);
+}
+
+/** Compression lap splice, mm (ACI 318-14 25.5.5). One third longer when f'c is under 21 MPa. */
+export function compressionLap(diameter: number, fc: number, fy: number): number {
+  const base = fy <= 420 ? 0.071 * fy * diameter : (0.13 * fy - 24) * diameter;
+  return Math.max(fc < 21 ? (base * 4) / 3 : base, 300);
+}
+
+/** Development length of a standard hook in tension ldh, mm (ACI 318-14 25.4.3). */
+export function hookDevelopment(diameter: number, fc: number, fy: number, epoxy = false): number {
+  const ldh = ((0.24 * (epoxy ? 1.2 : 1) * fy) / Math.sqrt(fc)) * diameter;
+  return Math.max(ldh, 8 * diameter, 150);
+}
+
+export interface SpliceResult {
   ld: number;
-  /** Required lap length, mm */
-  lap: number;
-  /** Lap as a multiple of bar diameter */
-  multiple: number;
-  /** Code minimum lap, mm */
-  minimum: number;
-  governedBy: "development" | "minimum";
-  /** False above 36 mm, where laps are not permitted */
+  lapA: number;
+  lapB: number;
+  ldc: number;
+  lapCompression: number;
+  ldh: number;
+  /** False above 36 mm, where lap splices are not permitted */
   lapPermitted: boolean;
 }
 
-export function lapLength(
-  diameter: number,
-  concrete: ConcreteGrade,
-  steel: SteelGrade,
-  zone: LapZone,
-): LapResult | null {
-  if (!isPos(diameter)) return null;
-
-  const compression = zone === "compression";
-  const ld = developmentLength(diameter, concrete, steel, compression);
-  const required = zone === "direct" ? 2 * ld : ld;
-  const minimum = (compression ? 24 : 30) * diameter;
-  const lap = Math.max(required, minimum);
-
+export function spliceLengths(input: TensionInput): SpliceResult | null {
+  const { diameter, fc, fy } = input;
+  if (!isPos(diameter, fc, fy)) return null;
   return {
-    ld,
-    lap,
-    multiple: lap / diameter,
-    minimum,
-    governedBy: required >= minimum ? "development" : "minimum",
+    ld: tensionDevelopment(input),
+    lapA: tensionLap(input, "A"),
+    lapB: tensionLap(input, "B"),
+    ldc: compressionDevelopment(diameter, fc, fy),
+    lapCompression: compressionLap(diameter, fc, fy),
+    ldh: hookDevelopment(diameter, fc, fy, input.epoxy),
     lapPermitted: diameter <= MAX_LAP_DIAMETER,
   };
 }
