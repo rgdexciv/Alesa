@@ -1,69 +1,71 @@
-import Image from "next/image";
+import { ChevronRight, History } from "lucide-react";
+import Link from "next/link";
+import { BrandMark } from "@/components/shell/BrandMark";
+import { ModuleIcon } from "@/components/shell/ModuleIcon";
+import { ThemeToggle } from "@/components/shell/ThemeToggle";
+import { MODULES, toolPath } from "@/lib/modules";
+
+const TOOL_COUNT = MODULES.reduce((count, module) => count + module.tools.length, 0);
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <>
+      <header className="mx-auto flex w-full max-w-xl items-center gap-3 px-4 pt-[calc(var(--safe-top)+0.75rem)]">
+        <BrandMark className="size-14 shrink-0 rounded-md" />
+        <p className="min-w-0 flex-1 text-title font-bold">Alesa</p>
+        <Link
+          href="/history/"
+          aria-label="Saved calculations"
+          className="control flex size-14 shrink-0 items-center justify-center rounded-md border-2 border-line transition-transform duration-100 active:scale-95 active:bg-surface"
+        >
+          <History aria-hidden="true" className="size-6" />
+        </Link>
+        <ThemeToggle />
+      </header>
+
+      <main className="mx-auto w-full max-w-xl px-4 pb-8">
+        <h1 className="mt-6 text-display font-bold text-balance">
+          Civil engineering calculators for site
+        </h1>
+        <p className="mt-2 text-ink-2">
+          {TOOL_COUNT} calculators in {MODULES.length} modules. Everything runs on this phone,
+          with no signal needed.
+        </p>
+
+        {MODULES.map((module) => (
+          <section key={module.id} aria-labelledby={`module-${module.id}`} className="mt-7">
+            <h2
+              id={`module-${module.id}`}
+              className="mb-2 flex items-center gap-2 text-control font-bold"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+              <ModuleIcon id={module.id} className="size-6" />
+              {module.name}
+            </h2>
+            <ul className="flex flex-col gap-2">
+              {module.tools.map((tool) => (
+                <li key={tool.slug}>
+                  <Link
+                    href={toolPath(module.id, tool.slug)}
+                    className="control flex min-h-[4.5rem] items-center gap-3 rounded-md border-2 border-line px-3.5 py-2.5 transition-transform duration-100 active:scale-[0.98] active:bg-surface"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-control font-bold">{tool.name}</span>
+                      <span className="block text-label text-ink-2">{tool.blurb}</span>
+                    </span>
+                    <ChevronRight aria-hidden="true" className="size-6 shrink-0" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <p className="mt-8 border-t-2 border-line-soft pt-4 text-label text-ink-2">
+          A calculation aid, not a design check. Results follow the formulas shown under each
+          calculator. Verify anything safety-critical against the governing code and a
+          qualified engineer.
+        </p>
       </main>
-    </div>
+    </>
   );
 }

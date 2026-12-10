@@ -1,26 +1,174 @@
 @import "tailwindcss";
 
+/*
+  Colour system: two neutrals ramps (one per theme) and one accent.
+  Yellow means one thing in this app: a computed answer.
+  Selected controls invert (ink fill), so they never compete with it.
+  Every pair below is measured; ratios are WCAG 2 contrast against --bg.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f1f1ee;
+  --ink: #0a0a0a; /* 19.8 */
+  --ink-2: #44443f; /* 9.8 */
+  --line: #0a0a0a;
+  --line-soft: #8c8c85; /* 3.4, structure only */
+  --accent: #ffd60a;
+  --on-accent: #0a0a0a; /* 14.0 on accent */
+  --danger: #b3001b; /* 7.2 */
+  --ok: #0a6b2d; /* 6.7 */
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --tabbar: 4.25rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #161616;
+  --ink: #ffffff; /* 21.0 */
+  --ink-2: #c8c8c2; /* 12.5 */
+  --line: #ffffff;
+  --line-soft: #6e6e68; /* 4.1, structure only */
+  --accent: #ffd60a;
+  --on-accent: #0a0a0a;
+  --danger: #ff6b6b; /* 7.6 */
+  --ok: #4ade80; /* 12.1 */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "Roboto Mono", monospace;
+
+  /* Type scale, named by use. Sized up for reading at arm's length outdoors. */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.4;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.35;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.5;
+  --text-control: 1.125rem;
+  --text-control--line-height: 1.25;
+  --text-input: 1.375rem;
+  --text-input--line-height: 1.2;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.2;
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.1;
+  --text-figure-sm: 1.25rem;
+  --text-figure-sm--line-height: 1.1;
+  --text-figure-md: 1.625rem;
+  --text-figure-md--line-height: 1.1;
+  --text-figure: 2.125rem;
+  --text-figure--line-height: 1.05;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* In the base layer so utilities can still override per component. */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+    /* Keep focused fields clear of the sticky result and the tab bar. */
+    scroll-padding-top: calc(var(--safe-top) + 8rem);
+    scroll-padding-bottom: calc(var(--tabbar) + var(--safe-bottom) + 1rem);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    overscroll-behavior: none;
+  }
+
+  a,
+  button,
+  label,
+  select,
+  summary {
+    touch-action: manipulation;
+  }
+
+  button,
+  summary,
+  .control {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* The software keyboard needs the room: drop the tab bar while typing. */
+body:has(.kbd:focus) .tabbar {
+  display: none;
+}
+
+/* Position slider under the beam diagrams. */
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3rem;
+  background: transparent;
+  touch-action: pan-y;
+}
+.range::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  border-radius: 0.1875rem;
+  background: var(--line-soft);
+}
+.range::-moz-range-track {
+  height: 0.375rem;
+  border-radius: 0.1875rem;
+  background: var(--line-soft);
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 2rem;
+  height: 2rem;
+  margin-top: -0.8125rem;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.range::-moz-range-thumb {
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
