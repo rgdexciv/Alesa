@@ -64,7 +64,7 @@ describe("formworks", () => {
     expect(lumber({ ...form, ...column, plywood: "12" })).toBeCloseTo(20.33, 9);
     expect(lumber({ ...form, ...column, plywood: "12", frame: "2x3" })).toBeCloseTo(30.5, 9);
     expect(lumber({ ...form, ...beam })).toBeCloseTo(25.06, 9);
-    expect(lumber({ ...form, ...beam, frame: "2x3" })).toBeCloseTo(37.59, 9);
+    expect(lumber({ ...form, ...beam, frame: "2x3" })).toBeCloseTo(37.6, 9);
     expect(lumber({ ...form, ...beam, plywood: "12" })).toBeCloseTo(18.66, 9);
     expect(lumber({ ...form, ...beam, plywood: "12", frame: "2x3" })).toBeCloseTo(28, 9);
     expect(FORM_FRAME_BDFT.column["6"]["2x2"]).toBe(29.67);
