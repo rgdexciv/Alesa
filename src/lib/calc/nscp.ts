@@ -89,7 +89,7 @@ export type SeismicZone = "2" | "4";
 export type SoilProfile = "SA" | "SB" | "SC" | "SD" | "SE";
 export type SourceType = "A" | "B" | "C";
 
-/** Seismic zone factor Z. Zone 2 covers Palawan, Sulu and Tawi-Tawi; the rest is Zone 4. */
+/** Seismic zone factor Z. Zone 2 covers Palawan (except Busuanga), Sulu and Tawi-Tawi; the rest is Zone 4. */
 export const ZONE_FACTOR: Record<SeismicZone, number> = { "2": 0.2, "4": 0.4 };
 
 const NA_DISTANCES = [2, 5, 10];
@@ -119,7 +119,8 @@ export function nearSourceFactors(source: SourceType, distanceKm: number) {
 
 /** Zone 4 coefficients are multiplied by Na and Nv; Zone 2 values are absolute. */
 const CA: Record<SeismicZone, Record<SoilProfile, number>> = {
-  "4": { SA: 0.32, SB: 0.4, SC: 0.4, SD: 0.44, SE: 0.36 },
+  // SE is 0.44Na as printed in NSCP 2015 Table 208-7 (UBC-97 has 0.36Na).
+  "4": { SA: 0.32, SB: 0.4, SC: 0.4, SD: 0.44, SE: 0.44 },
   "2": { SA: 0.16, SB: 0.2, SC: 0.24, SD: 0.28, SE: 0.34 },
 };
 const CV: Record<SeismicZone, Record<SoilProfile, number>> = {

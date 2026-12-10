@@ -75,6 +75,8 @@ describe("seismic base shear", () => {
     expect(seismicCoefficients("4", "SD", 1.2, 1.6).Ca).toBeCloseTo(0.528, 9);
     expect(seismicCoefficients("4", "SD", 1.2, 1.6).Cv).toBeCloseTo(1.024, 9);
     expect(seismicCoefficients("2", "SC", 1.2, 1.6)).toEqual({ Ca: 0.24, Cv: 0.32 });
+    // Soft soil in Zone 4 is 0.44Na as printed in NSCP 2015 Table 208-7, not the 0.36Na of UBC-97.
+    expect(seismicCoefficients("4", "SE", 1, 1)).toEqual({ Ca: 0.44, Cv: 0.96 });
   });
 
   const frame = {
