@@ -4,6 +4,8 @@ import { DASH } from "@/lib/format";
 
 export interface HeroValue {
   label: string;
+  /** Keep the label as typed: for symbols and units that capitals would change (φMn, mm). */
+  plain?: boolean;
   value: string;
   unit?: string;
 }
@@ -60,7 +62,9 @@ export function ResultHero({
         >
           {values.map((item) => (
             <div key={item.label} className="@container flex min-w-0 flex-col">
-              <dt className="text-caption font-bold uppercase tracking-[0.05em]">{item.label}</dt>
+              <dt className={`text-caption font-bold ${item.plain ? "" : "uppercase tracking-[0.05em]"}`}>
+                {item.label}
+              </dt>
               <dd
                 className={`mt-0.5 flex ${
                   unitsInline ? "items-baseline gap-x-1.5 whitespace-nowrap" : "flex-col"
