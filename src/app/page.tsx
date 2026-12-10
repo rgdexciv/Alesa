@@ -37,7 +37,7 @@ export default function Home() {
       </header>
 
       <main className="mx-auto w-full max-w-xl px-4 pb-8">
-        <h1 className="mt-6 text-display font-bold text-balance">
+        <h1 className="mt-6 text-center text-display font-bold text-balance">
           Civil engineering calculators for site
         </h1>
         <p className="mt-2 text-ink-2">
