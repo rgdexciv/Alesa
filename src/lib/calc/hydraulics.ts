@@ -107,8 +107,8 @@ export function manning(channel: Channel, n: number, slope: number): ManningResu
 }
 
 /**
- * Rational Method peak runoff, m³/s: Q = C i A / 360
- * with intensity in mm/h and catchment area in hectares.
+ * Rational Formula peak runoff, m³/s: Q = C i A / 360 with intensity in mm/h and
+ * area in hectares (the same as C i A / 3.6 with area in km²).
  */
 export function rationalRunoff(
   coefficient: number,
@@ -118,6 +118,12 @@ export function rationalRunoff(
   if (!isPos(coefficient, intensity, areaHectares) || coefficient > 1) return null;
   return (coefficient * intensity * areaHectares) / 360;
 }
+
+/**
+ * Largest catchment for the Rational Formula in Philippine practice, hectares:
+ * 20 km², per the DPWH and JICA Manual on Flood Control Planning (2003).
+ */
+export const RATIONAL_MAX_AREA_HA = 2000;
 
 export type AreaUnit = "ha" | "m2" | "km2";
 

@@ -3,7 +3,13 @@ import { analyzeBeam, bendingStress, flexuralStiffness } from "./beam";
 import { terzaghiBearing, terzaghiFactors } from "./bearing";
 import { endAreaVolume, gridVolume } from "./earthwork";
 import { fromDegrees, fromPercent, fromRatio, slopeOverRun } from "./gradient";
-import { channelGeometry, manning, rationalRunoff, toHectares } from "./hydraulics";
+import {
+  RATIONAL_MAX_AREA_HA,
+  channelGeometry,
+  manning,
+  rationalRunoff,
+  toHectares,
+} from "./hydraulics";
 import { misclosure, reduceLevels } from "./leveling";
 import { barSchedule, barUnitWeight } from "./rebar";
 
@@ -268,6 +274,9 @@ describe("hydraulics", () => {
     expect(rationalRunoff(1.2, 100, 2)).toBeNull();
     expect(toHectares(25_000, "m2")).toBe(2.5);
     expect(toHectares(0.5, "km2")).toBe(50);
+    // The DPWH form: C i A / 3.6 with A in km².
+    expect(rationalRunoff(0.63, 100, toHectares(1.5, "km2"))!).toBeCloseTo((0.63 * 100 * 1.5) / 3.6, 9);
+    expect(toHectares(20, "km2")).toBe(RATIONAL_MAX_AREA_HA);
   });
 });
 
