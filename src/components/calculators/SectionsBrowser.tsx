@@ -17,19 +17,21 @@ import { BEAM_DEFAULTS, BEAM_KEY } from "./BeamCalculator";
 
 type FamilyFilter = SectionFamily | "all";
 
-const KEY = "structural-sections";
+const KEY = "structural-sections-ph";
 const DEFAULTS = { query: "", family: "all" as FamilyFilter };
 
 const FAMILIES: { value: FamilyFilter; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "IPE", label: "IPE" },
-  { value: "HEA", label: "HE A" },
-  { value: "HEB", label: "HE B" },
-  { value: "UPN", label: "UPN" },
+  { value: "W", label: "W" },
+  { value: "C", label: "C" },
+  { value: "H", label: "H" },
+  { value: "L", label: "L" },
+  { value: "LC", label: "LC" },
 ];
 
-/** Trim trailing zeros: 5.60 reads as 5.6, 200.0 as 200. */
 const plain = (value: number) => String(value);
+/** Handbook-style figure: whole numbers when large, one decimal when small. */
+const figure = (value: number) => fmt(value, value < 100 ? 2 : value < 1000 ? 1 : 0);
 
 export function SectionsBrowser() {
   const router = useRouter();
@@ -69,7 +71,7 @@ export function SectionsBrowser() {
               autoCorrect="off"
               autoCapitalize="characters"
               spellCheck={false}
-              placeholder="IPE 200, HEB300, 240"
+              placeholder="W8x31, 200x100, L50x6"
               value={s.query}
               onChange={(event) => patch({ query: event.target.value })}
               className="kbd h-full w-full min-w-0 flex-1 bg-transparent font-mono text-input font-semibold outline-none placeholder:font-sans placeholder:text-control placeholder:font-normal placeholder:text-ink-2"
@@ -77,12 +79,18 @@ export function SectionsBrowser() {
           </div>
         </div>
 
-        <Segmented
-          legend="Family"
-          value={s.family}
-          options={FAMILIES}
-          onChange={(family) => patch({ family })}
-        />
+        <div>
+          <Segmented
+            legend="Family"
+            value={s.family}
+            options={FAMILIES}
+            columns={3}
+            onChange={(family) => patch({ family })}
+          />
+          <p className="mt-1.5 text-label text-ink-2">
+            W wide flange and C channel (AISC). H is the JIS H-beam. L angle bar. LC C-purlin.
+          </p>
+        </div>
 
         <p role="status" className="text-label font-semibold text-ink-2">
           {matches.length === 0
@@ -102,15 +110,15 @@ export function SectionsBrowser() {
                   className="flex min-h-16 w-full items-center gap-3 py-2 text-left active:bg-surface"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block font-mono text-input font-bold">
+                    <span className="block font-mono text-control font-bold">
                       {section.designation}
                     </span>
                     <span className="block text-label text-ink-2">
-                      {section.kind}, {plain(section.h)} × {plain(section.b)} mm
+                      {section.alias ?? `${section.kind}, ${fmt(section.h, 0)} × ${fmt(section.b, 0)} mm`}
                     </span>
                   </span>
                   <span className="shrink-0 text-right font-mono text-control font-semibold tabular-nums">
-                    {plain(section.mass)}
+                    {fmt(section.mass, section.mass < 10 ? 2 : 1)}
                     <span className="ml-1 font-sans text-label text-ink-2">kg/m</span>
                   </span>
                   <ChevronDown
@@ -125,9 +133,11 @@ export function SectionsBrowser() {
         </ul>
 
         <p className="text-label text-ink-2">
-          European hot-rolled sections. IPE to Euronorm 19-57, HE to Euronorm 53-62, UPN to
-          DIN 1026-1. Axis x-x is the strong axis. Confirm against the mill certificate before
-          final design.
+          W and C shapes are AISC shapes (ASTM A6), as used by NSCP and the ASEP Steel Handbook.
+          H-beams are to JIS G 3192. W and H properties are computed from the rolled dimensions
+          and unit mass and agree with handbook values to about 1%. Angle bars and C-purlins are
+          computed from nominal sizes with square corners; lip and thickness vary by maker.
+          Confirm against the mill certificate or the supplier before final design.
         </p>
       </div>
     </main>
@@ -135,20 +145,25 @@ export function SectionsBrowser() {
 }
 
 function SectionDetail({ section, onUse }: { section: SteelSection; onUse: () => void }) {
+  const thin = section.family === "L" || section.family === "LC";
   const dimensions = [
-    { label: "Depth h", value: plain(section.h), unit: "mm" },
-    { label: "Width b", value: plain(section.b), unit: "mm" },
-    { label: "Web tw", value: plain(section.tw), unit: "mm" },
-    { label: "Flange tf", value: plain(section.tf), unit: "mm" },
-    { label: "Root radius r", value: plain(section.r), unit: "mm" },
-    { label: "Area A", value: plain(section.area), unit: "cm²" },
-    { label: "Mass", value: plain(section.mass), unit: "kg/m" },
+    { label: section.family === "L" ? "Leg" : "Depth", value: plain(section.h), unit: "mm" },
+    ...(section.family === "L" ? [] : [{ label: "Flange width", value: plain(section.b), unit: "mm" }]),
+    ...(thin
+      ? [{ label: "Thickness", value: plain(section.tw), unit: "mm" }]
+      : [
+          { label: "Web", value: plain(section.tw), unit: "mm" },
+          { label: "Flange", value: plain(section.tf), unit: "mm" },
+        ]),
+    ...(section.lip ? [{ label: "Lip", value: plain(section.lip), unit: "mm" }] : []),
+    { label: "Area", value: figure(section.area), unit: "cm²" },
+    { label: "Mass", value: fmt(section.mass, 2), unit: "kg/m" },
   ];
   const properties = [
-    { label: "Ix, strong", value: fmt(section.Ix, section.Ix < 1000 ? 1 : 0), unit: "cm⁴" },
-    { label: "Wx, strong", value: fmt(section.Wx, section.Wx < 1000 ? 1 : 0), unit: "cm³" },
-    { label: "Iy, weak", value: fmt(section.Iy, section.Iy < 1000 ? 1 : 0), unit: "cm⁴" },
-    { label: "Wy, weak", value: fmt(section.Wy, section.Wy < 1000 ? 1 : 0), unit: "cm³" },
+    { label: "Ix, strong", value: figure(section.Ix), unit: "cm⁴" },
+    { label: "Sx, strong", value: figure(section.Wx), unit: "cm³" },
+    { label: "Iy, weak", value: figure(section.Iy), unit: "cm⁴" },
+    { label: "Sy, weak", value: figure(section.Wy), unit: "cm³" },
   ];
 
   return (
@@ -180,6 +195,11 @@ function SectionDetail({ section, onUse }: { section: SteelSection; onUse: () =>
           </div>
         ))}
       </dl>
+      {section.nominal && (
+        <p className="text-label text-ink-2">
+          Nominal: computed from the stated size with square corners.
+        </p>
+      )}
       <Button variant="solid" onClick={onUse}>
         Use in beam analysis
       </Button>
@@ -189,28 +209,36 @@ function SectionDetail({ section, onUse }: { section: SteelSection; onUse: () =>
 
 /** Cross-section drawn to scale from the tabulated dimensions. */
 function SectionOutline({ section }: { section: SteelSection }) {
-  const { h, b, tw, tf } = section;
+  const { h, b, family } = section;
   const size = 88;
   const scale = (size - 8) / Math.max(h, b);
   const width = b * scale;
   const height = h * scale;
   const x0 = (size - width) / 2;
   const y0 = (size - height) / 2;
-  const web = Math.max(tw * scale, 1.5);
-  const flange = Math.max(tf * scale, 1.5);
   const x1 = x0 + width;
   const y1 = y0 + height;
+  // Thin plates still need to show at this size.
+  const web = Math.max(section.tw * scale, 2);
+  const flange = Math.max(section.tf * scale, 2);
+  const lip = (section.lip ?? 0) * scale;
 
-  const path =
-    section.family === "UPN"
-      ? `M${x0} ${y0}H${x1}V${y0 + flange}H${x0 + web}V${y1 - flange}H${x1}V${y1}H${x0}Z`
-      : `M${x0} ${y0}H${x1}V${y0 + flange}H${(size + web) / 2}V${y1 - flange}H${x1}V${y1}H${x0}V${y1 - flange}H${(size - web) / 2}V${y0 + flange}H${x0}Z`;
+  let path: string;
+  if (family === "L") {
+    path = `M${x0} ${y0}H${x0 + web}V${y1 - web}H${x1}V${y1}H${x0}Z`;
+  } else if (family === "LC") {
+    path = `M${x1} ${y0 + lip}V${y0}H${x0}V${y1}H${x1}V${y1 - lip}H${x1 - web}V${y1 - web}H${x0 + web}V${y0 + web}H${x1 - web}V${y0 + lip}Z`;
+  } else if (family === "C") {
+    path = `M${x0} ${y0}H${x1}V${y0 + flange}H${x0 + web}V${y1 - flange}H${x1}V${y1}H${x0}Z`;
+  } else {
+    path = `M${x0} ${y0}H${x1}V${y0 + flange}H${(size + web) / 2}V${y1 - flange}H${x1}V${y1}H${x0}V${y1 - flange}H${(size - web) / 2}V${y0 + flange}H${x0}Z`;
+  }
 
   return (
     <svg
       viewBox={`0 0 ${size} ${size}`}
       role="img"
-      aria-label={`${section.designation} cross-section, ${plain(h)} mm deep and ${plain(b)} mm wide, drawn to scale`}
+      aria-label={`${section.designation} cross-section, ${fmt(h, 0)} mm deep and ${fmt(b, 0)} mm wide, drawn to scale`}
       className="w-full text-ink"
     >
       <path d={path} fill="currentColor" />

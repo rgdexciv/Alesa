@@ -11,18 +11,18 @@ import { Basis, ResultHero, Rows } from "../ui/Result";
 import { FieldRow, ToolShell } from "../ui/ToolShell";
 import { BeamDiagrams } from "./BeamDiagrams";
 
-export const BEAM_KEY = "structural-beam";
+export const BEAM_KEY = "structural-beam-ph";
 export const BEAM_DEFAULTS = {
   span: "6",
   udl: "10",
   pointLoad: "0",
   pointAt: "3",
   E: "200",
-  I: "8356",
+  I: "8495",
   /** Section modulus, cm³. Filled when a section is picked from the table. */
-  W: "557",
+  W: "547.4",
   /** Designation of the picked section; cleared when I is typed by hand. */
-  section: "IPE 300",
+  section: "W12×26",
 };
 
 export function BeamCalculator() {
