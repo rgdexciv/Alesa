@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <>
       <header className="mx-auto flex w-full max-w-xl items-center gap-3 px-4 pt-[calc(var(--safe-top)+0.75rem)]">
-        <BrandMark className="size-14 shrink-0 rounded-md" />
+        <BrandMark className="size-14 shrink-0" />
         <p className="min-w-0 flex-1 text-title font-bold">Alesa</p>
         <Link
           href="/history/"
