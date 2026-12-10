@@ -2,8 +2,23 @@ import { ChevronRight, History } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/shell/BrandMark";
 import { ModuleIcon } from "@/components/shell/ModuleIcon";
+import { RotatingNote } from "@/components/shell/RotatingNote";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { SECTIONS, TOOL_COUNT, toolPath } from "@/lib/modules";
+
+/** Footer notes, shown one at a time. */
+const NOTES = [
+  "If it collapses, don’t call us. We’re offline.",
+  "This app never passed the board exam. You did. Act like it.",
+  "If anyone asks, you and this app have never met.",
+  "Orange looks great on a safety vest. Less great in a mugshot.",
+  "Blaming the calculator stopped working in Grade 4.",
+  "“Pwede na ’yan” is not in the NSCP.",
+  "If it cracks, the whole barangay will know before you do.",
+  `This app has ${TOOL_COUNT} calculators and zero bail money.`,
+  "We’ll help with the math. We’re busy on the day of the hearing.",
+  "The foreman said it’s fine. The foreman isn’t signing it.",
+];
 
 export default function Home() {
   return (
@@ -58,11 +73,7 @@ export default function Home() {
           </section>
         ))}
 
-        <p className="mt-8 border-t-2 border-line-soft pt-4 text-label text-ink-2">
-          A calculation aid, not a design check. Results follow the formulas shown under each
-          calculator. Verify anything safety-critical against the governing code and a
-          qualified engineer.
-        </p>
+        <RotatingNote lines={NOTES} />
       </main>
     </>
   );
