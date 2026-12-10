@@ -153,9 +153,10 @@ Built for reading in sunlight with gloves on.
 | Leveling, traverse, curves | Height of instrument; compass rule and DMD; simple circular and parabolic curves |
 
 W and H section properties are computed from the rolled dimensions and unit mass, and a
-test checks them against handbook values. Tabulated factors from the estimating book and
-the code tables were entered from memory and partly confirmed online, not from the printed
-editions; verify them against your copies before relying on a result.
+test checks them against handbook values. Estimating factors were checked against page scans of Fajardo, Simplified Construction
+Estimate, 2000 Edition. Load combinations, seismic and wind factors and the bearing table
+were checked against a scan of NSCP 2015 Volume 1, first printing; later errata were not
+checked. Reinforced concrete formulas follow ACI 318-14, which NSCP 2015 adopts.
 
 This app is a calculation aid, not a design check. Verify anything safety-critical
 against the governing code and a qualified engineer.
