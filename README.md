@@ -1,23 +1,30 @@
 # Alesa
 
-An offline civil engineering field calculator for Android. Twelve calculators in five
-modules, built with Next.js and packaged as a standalone APK with Capacitor. Nothing is
+An offline civil engineering field calculator for Android, set up for Philippine practice
+(NSCP 2015, DPWH and the estimating tables in common use). Thirty-one calculators in eight
+sections, built with Next.js and packaged as a standalone APK with Capacitor. Nothing is
 fetched at runtime: every formula, font and section table ships inside the app.
 
-| Module | Calculators |
+| Section | Calculators |
 | --- | --- |
-| Concrete & Masonry | Mix volume estimator, rebar lap lengths, block & mortar estimator |
-| Structural | Beam analysis (shear, moment, deflection, diagrams), steel sections table, rebar weight |
+| Concrete & Masonry | Concrete mix by class AA to C, rebar lap splices, CHB wall (blocks, mortar, plaster, rebar) |
+| Estimating | Formworks, cement plaster, tile work, painting, roofing sheets, tie wire |
+| Structural | Beam analysis with diagrams, steel sections table, rebar weight |
+| NSCP Design | Load combinations, RC beam, one-way slab, RC column, isolated footing, seismic base shear, wind pressure |
 | Earthwork & Geotechnical | Cut & fill (end-area and grid), Terzaghi bearing capacity, gradient converter |
 | Hydraulics | Manning open channel flow, Rational Method runoff |
-| Surveying | Elevation leveling by height of instrument, with loop closure check |
+| Surveying | Leveling, traverse closure and lot area by DMD, horizontal curve, vertical curve |
+| Units | Unit converter (psi and MPa, feet and metres), board feet, lumber sizes |
+
+The bottom bar has five tabs that group these sections: Estimate, Structure, Site, Survey
+and Units.
 
 ## Commands
 
 ```bash
 npm install          # once
 npm run dev          # http://localhost:3000
-npm test             # 180 unit tests on the formulas and the steel table
+npm test             # unit tests on every formula and the steel table
 npm run typecheck
 npm run lint
 npm run build        # static export to out/, plus the offline service worker
@@ -67,15 +74,18 @@ src/
     layout.tsx              root shell, theme boot script, bottom tabs
     page.tsx                home screen listing every calculator
     concrete/{mix,lap,block}/
+    estimate/{formworks,plaster,tiles,paint,roofing,tie-wire}/
     structural/{beam,sections,rebar}/
+    design/{loads,rc-beam,slab,column,footing,seismic,wind}/
     earthwork/{cut-fill,bearing,gradient}/
     hydraulics/{manning,rational}/
-    survey/leveling/
+    survey/{leveling,traverse,horizontal-curve,vertical-curve}/
+    units/{convert,board-feet,lumber}/
     history/
   lib/
     calc/                   pure TypeScript formulas, no React, fully unit tested
-    data/steel-sections.ts  68 European sections (IPE, HE A, HE B, UPN)
-    modules.ts              route registry driving the home screen and the tabs
+    data/steel-sections.ts  153 sections: AISC W and C, JIS H-beams, angle bars, C-purlins
+    modules.ts              sections and tabs driving the home screen and the bottom bar
     store.ts                calculator inputs persisted to localStorage
     db.ts                   saved calculations in IndexedDB (Dexie)
     theme.ts                light and dark theme
@@ -125,21 +135,26 @@ Built for reading in sunlight with gloves on.
 
 | Calculator | Basis |
 | --- | --- |
-| Mix volume | Nominal mixes M15 1:2:4, M20 1:1.5:3, M25 1:1:2; dry factor 1.54; cement 1440 kg/m³ |
-| Lap lengths | IS 456:2000 cl. 26.2.1 and 26.2.5 |
-| Block & mortar | Units per m² from unit size plus joint; mortar dry factor 1.33 |
-| Beam analysis | Elastic superposition, simply supported, uniform load plus one point load |
-| Steel sections | Euronorm 19-57 (IPE), 53-62 (HE), DIN 1026-1 (UPN) |
-| Rebar weight | π/4 × d² × 7850 kg/m³ |
+| Concrete mix | Fajardo, Simplified Construction Estimate, Table 1-2: bags per m³ by class, 0.50 m³ sand, 1.00 m³ gravel |
+| Lap splices | NSCP 2015 Chapter 4 (ACI 318-14, 25.4 and 25.5); bars and grades to PNS 49 |
+| CHB wall, plaster | Fajardo: 12.5 blocks per m², mortar and cell filler per m², mortar classes A to D, bar lengths per m² |
+| Formworks, tie wire | Fajardo: board feet of frame per plywood sheet; 53 m of No. 16 wire per kg |
+| Tiles, paint, roofing | Geometry plus editable coverage figures; check the product |
+| Steel sections | AISC W and C shapes (ASTM A6), JIS G 3192 H-beams, local angle bars and C-purlins |
+| Load combinations | NSCP 2015 Section 203 |
+| RC beam, slab, column, footing | NSCP 2015 Chapter 4 (ACI 318-14), strength design |
+| Seismic base shear | NSCP 2015 Section 208.5.2, static force procedure |
+| Wind pressure | NSCP 2015 Section 207 (after ASCE 7-10), directional procedure |
+| Beam analysis | Elastic superposition, simply supported |
 | Cut & fill | Average end area; four-corner grid method |
-| Bearing capacity | Terzaghi, general shear; N-gamma from Kumbhojkar's values |
-| Manning | V = (1/n) R^(2/3) S^(1/2) |
-| Rational Method | Q = C i A / 360 |
-| Leveling | Height of instrument, ΣBS − ΣFS check, k√K misclosure |
+| Bearing capacity | Terzaghi, general shear |
+| Manning, Rational Method | V = (1/n) R^(2/3) S^(1/2); Q = C i A / 360 |
+| Leveling, traverse, curves | Height of instrument; compass rule and DMD; simple circular and parabolic curves |
 
-The steel table is checked by a test that recomputes area, both second moments of area
-and both section moduli of every section from its dimensions and compares them with the
-tabulated values.
+W and H section properties are computed from the rolled dimensions and unit mass, and a
+test checks them against handbook values. Tabulated factors from the estimating book and
+the code tables were entered from memory and partly confirmed online, not from the printed
+editions; verify them against your copies before relying on a result.
 
 This app is a calculation aid, not a design check. Verify anything safety-critical
 against the governing code and a qualified engineer.
