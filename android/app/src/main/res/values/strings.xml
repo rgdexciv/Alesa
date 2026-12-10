@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Alesa</string>
+    <string name="title_activity_main">Alesa</string>
+    <string name="package_name">app.alesa.civil</string>
+    <string name="custom_url_scheme">app.alesa.civil</string>
+</resources>
