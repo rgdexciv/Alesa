@@ -129,12 +129,26 @@ export function terzaghiBearing(input: BearingInput): BearingResult | null {
 // Presumptive values, NSCP 2015 Table 304-1
 // ---------------------------------------------------------------------------
 
-export type SoilClass = "bedrock" | "rock" | "gravel" | "sand" | "clay";
+export type SoilClass = "intactSandstone" | "weatheredSandstone" | "gravel" | "sand" | "clay";
 
-/** Allowable foundation pressure by class of material, kPa. */
-export const PRESUMPTIVE_PRESSURE: Record<SoilClass, { label: string; pressure: number }> = {
-  bedrock: { label: "Massive crystalline bedrock", pressure: 200 },
-  rock: { label: "Sedimentary and foliated rock", pressure: 100 },
+/**
+ * Allowable foundation pressure by class of material, kPa. `requires` is the
+ * table footnote that a rock class must satisfy.
+ */
+export const PRESUMPTIVE_PRESSURE: Record<
+  SoilClass,
+  { label: string; pressure: number; requires?: string }
+> = {
+  intactSandstone: {
+    label: "Intact tuffaceous sandstone",
+    pressure: 1000,
+    requires: "an unconfined compressive strength of at least 3 MPa and an RQD of at least 70",
+  },
+  weatheredSandstone: {
+    label: "Lightly weathered tuffaceous sandstone",
+    pressure: 500,
+    requires: "an unconfined compressive strength of at least 1 MPa and an RQD of at least 50",
+  },
   gravel: { label: "Sandy gravel or gravel (GW, GP)", pressure: 100 },
   sand: { label: "Sand, silty or clayey sand, silty or clayey gravel (SW, SP, SM, SC, GM, GC)", pressure: 75 },
   clay: { label: "Clay, sandy or silty clay, clayey silt (CL, ML, MH, CH)", pressure: 50 },
@@ -158,14 +172,14 @@ export interface PresumptiveResult {
 
 /**
  * The table value rises 20% for each additional 300 mm of width or depth,
- * up to three times the table value.
+ * up to three times the table value. Clay takes the increase for depth only.
  */
 export function presumptiveBearing(soil: SoilClass, width: number, depth: number): PresumptiveResult | null {
   if (!isPos(width) || !isNonNeg(depth)) return null;
   const base = PRESUMPTIVE_PRESSURE[soil].pressure;
   const extra = (size: number) =>
     Math.max(0, Math.floor((size - PRESUMPTIVE_MIN_SIZE) / PRESUMPTIVE_MIN_SIZE + 1e-9));
-  const steps = extra(width) + extra(depth);
+  const steps = (soil === "clay" ? 0 : extra(width)) + extra(depth);
   const factor = Math.min(1 + 0.2 * steps, 3);
   return {
     base,

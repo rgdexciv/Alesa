@@ -55,7 +55,9 @@ export function BearingCalculator() {
     load: parseOptional(s.load),
   });
 
-  const presumptive = presumptiveBearing(s.soilClass, parseNum(s.width), parseNum(s.depth));
+  // Older saved inputs may hold a class that the table no longer has.
+  const soilClass: SoilClass = s.soilClass in PRESUMPTIVE_PRESSURE ? s.soilClass : "sand";
+  const presumptive = presumptiveBearing(soilClass, parseNum(s.width), parseNum(s.depth));
   const phiTooHigh = phi > MAX_FRICTION_ANGLE;
   const isStrip = s.shape === "strip";
 
@@ -148,7 +150,7 @@ export function BearingCalculator() {
       />
       <SelectField
         label="Class of material, for the NSCP table value"
-        value={s.soilClass}
+        value={soilClass}
         options={SOIL_CLASSES}
         onChange={(soilClass) => patch({ soilClass: soilClass as SoilClass })}
       />
@@ -187,6 +189,11 @@ export function BearingCalculator() {
           The table needs a footing at least 300 mm wide and 300 mm deep into natural grade.
         </Notice>
       )}
+      {PRESUMPTIVE_PRESSURE[soilClass].requires && (
+        <Notice tone="bad">
+          This row needs rock tested to {PRESUMPTIVE_PRESSURE[soilClass].requires}.
+        </Notice>
+      )}
       <Rows
         title="Bearing capacity factors"
         rows={[
@@ -199,10 +206,17 @@ export function BearingCalculator() {
       <Basis>
         <p>
           <b>NSCP table.</b> NSCP 2015 Table 304-1 gives presumptive allowable foundation
-          pressures for use when no soil investigation sets a value: bedrock 200, sedimentary
-          rock 100, sandy gravel 100, sand 75, clay 50 kPa. They apply to footings at least
-          300 mm wide and 300 mm deep, and rise 20% for each further 300 mm of width or depth,
-          to at most three times the table value.
+          pressures for use when no soil investigation sets a value: intact tuffaceous
+          sandstone 1,000, lightly weathered tuffaceous sandstone 500, sandy gravel 100, sand
+          75, clay 50 kPa. They apply to footings at least 300 mm wide and 300 mm deep, and
+          rise 20% for each further 300 mm of width or depth, to at most three times the
+          table value. Clay takes the increase for depth only.
+        </p>
+        <p>
+          The sandstone rows need test results: an unconfined compressive strength of at
+          least 3 MPa with an RQD of at least 70 for intact rock, and 1 MPa with an RQD of at
+          least 50 for lightly weathered rock. Mud, organic silt, organic clay, peat and
+          unprepared fill have no presumptive value.
         </p>
         <p>
           <b>Terzaghi.</b> General shear failure, vertical central load. Use it with tested

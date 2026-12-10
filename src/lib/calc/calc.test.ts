@@ -208,7 +208,8 @@ describe("presumptive bearing pressure", () => {
   it("starts from the table value", () => {
     expect(presumptiveBearing("sand", 0.3, 0.3)).toMatchObject({ base: 75, steps: 0, factor: 1, allowable: 75, applicable: true });
     expect(presumptiveBearing("clay", 0.4, 0.5)!.allowable).toBe(50);
-    expect(presumptiveBearing("bedrock", 0.3, 0.3)!.allowable).toBe(200);
+    expect(presumptiveBearing("intactSandstone", 0.3, 0.3)!.allowable).toBe(1000);
+    expect(presumptiveBearing("weatheredSandstone", 0.3, 0.3)!.allowable).toBe(500);
     expect(presumptiveBearing("gravel", 0.3, 0.3)!.allowable).toBe(100);
   });
 
@@ -218,12 +219,14 @@ describe("presumptive bearing pressure", () => {
     expect(r.steps).toBe(7);
     expect(r.factor).toBeCloseTo(2.4, 9);
     expect(r.allowable).toBeCloseTo(180, 9);
-    expect(presumptiveBearing("clay", 0.6, 0.6)!.allowable).toBeCloseTo(70, 9);
+    // Clay gains for depth only: one step, 50 x 1.2.
+    expect(presumptiveBearing("clay", 0.6, 0.6)!.allowable).toBeCloseTo(60, 9);
   });
 
   it("stops at three times the table value", () => {
-    expect(presumptiveBearing("bedrock", 3, 3)!.allowable).toBe(600);
-    expect(presumptiveBearing("clay", 2.4, 2.4)!.factor).toBe(3);
+    expect(presumptiveBearing("intactSandstone", 3, 3)!.allowable).toBe(3000);
+    expect(presumptiveBearing("sand", 2.4, 2.4)!.factor).toBe(3);
+    expect(presumptiveBearing("clay", 2.4, 2.4)!.factor).toBeCloseTo(2.4, 9);
   });
 
   it("flags footings under the 300 mm minimum", () => {
