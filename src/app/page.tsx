@@ -40,9 +40,9 @@ export default function Home() {
         <h1 className="mt-6 text-center text-display font-bold text-balance">
           Civil engineering calculators for site
         </h1>
-        <p className="mt-2 text-ink-2">
+        <p className="mt-2 text-center text-pretty text-ink-2">
           Your ex might forgive you. Concrete won’t. {TOOL_COUNT} calculators for every load
-          except emotional baggage. Zero signal. Zero excuses.
+          except emotional baggage. Zero signal. Zero excuses. Zero overtime.
         </p>
 
         {SECTIONS.map((module) => (
