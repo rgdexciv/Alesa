@@ -1,9 +1,8 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-const HOLD_MS = 5000;
+const HOLD_MS = 7000;
 const FADE_MS = 350;
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -14,9 +13,8 @@ function subscribeReduced(notify: () => void) {
 }
 
 /**
- * Footer line that swaps to the next note every five seconds with a cross-fade.
- * It has a pause control because it changes on its own, and it starts paused
- * for people who ask their device for reduced motion.
+ * Footer line that swaps to the next note every seven seconds with a cross-fade.
+ * It stays on the first note for people who ask their device for reduced motion.
  */
 export function RotatingNote({ lines }: { lines: string[] }) {
   const reducedMotion = useSyncExternalStore(
@@ -26,11 +24,9 @@ export function RotatingNote({ lines }: { lines: string[] }) {
   );
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState(true);
-  const [choice, setChoice] = useState<boolean | null>(null);
-  const paused = choice ?? reducedMotion;
 
   useEffect(() => {
-    if (paused || lines.length < 2) return;
+    if (reducedMotion || lines.length < 2) return;
     let swap: ReturnType<typeof setTimeout>;
     const tick = setInterval(() => {
       setShown(false);
@@ -43,31 +39,20 @@ export function RotatingNote({ lines }: { lines: string[] }) {
       clearInterval(tick);
       clearTimeout(swap);
     };
-  }, [paused, lines.length]);
+  }, [reducedMotion, lines.length]);
 
   return (
-    <div className="mt-8 flex items-start gap-3 border-t-2 border-line-soft pt-4">
-      {/* Height of three lines is reserved so the page does not jump as notes change. */}
+    // The rule stays put; only the words fade.
+    <div className="mt-8 border-t-2 border-line-soft pt-4">
+      {/* Height of two lines is reserved so the page does not jump as notes change. */}
       <p
-        className={`min-h-[4.1em] min-w-0 flex-1 text-label text-ink-2 transition-opacity ease-out motion-reduce:transition-none ${
+        className={`text-balance text-center text-label text-ink-2 transition-opacity ease-out motion-reduce:transition-none ${
           shown ? "opacity-100" : "opacity-0"
         }`}
-        style={{ transitionDuration: `${FADE_MS}ms` }}
+        style={{ transitionDuration: `${FADE_MS}ms`, minHeight: "2.75em" }}
       >
         {lines[index]}
       </p>
-      <button
-        type="button"
-        onClick={() => setChoice(!paused)}
-        aria-label={paused ? "Resume the changing notes" : "Pause the changing notes"}
-        className="flex size-11 shrink-0 items-center justify-center rounded-md border-2 border-line transition-transform duration-100 active:scale-95 active:bg-surface"
-      >
-        {paused ? (
-          <Play aria-hidden="true" className="size-5" />
-        ) : (
-          <Pause aria-hidden="true" className="size-5" />
-        )}
-      </button>
     </div>
   );
 }
