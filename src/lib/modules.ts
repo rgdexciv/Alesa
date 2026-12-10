@@ -151,10 +151,16 @@ export const SECTIONS: Section[] = [
         blurb: "Minimum thickness, main bars and temperature bars",
       },
       {
+        slug: "two-way-slab",
+        short: "2-way slab",
+        name: "Two-way slab",
+        blurb: "Strip moments, bar spacing and thickness by direct design",
+      },
+      {
         slug: "column",
         short: "Column",
         name: "RC column check",
-        blurb: "Axial capacity, steel ratio and tie spacing",
+        blurb: "Axial load with moment, steel ratio and tie spacing",
       },
       {
         slug: "footing",
@@ -167,6 +173,12 @@ export const SECTIONS: Section[] = [
         short: "Seismic",
         name: "Seismic base shear",
         blurb: "Static force procedure, NSCP 2015 Section 208",
+      },
+      {
+        slug: "seismic-detail",
+        short: "Detailing",
+        name: "Seismic detailing",
+        blurb: "Hoop spacing and limits for special moment frames",
       },
       {
         slug: "wind",

@@ -1,7 +1,7 @@
 # Alesa
 
 An offline civil engineering field calculator for Android, set up for Philippine practice
-(NSCP 2015, DPWH and the estimating tables in common use). Thirty-one calculators in eight
+(NSCP 2015, DPWH and the estimating tables in common use). Thirty-three calculators in eight
 sections, built with Next.js and packaged as a standalone APK with Capacitor. Nothing is
 fetched at runtime: every formula, font and section table ships inside the app.
 
@@ -10,7 +10,7 @@ fetched at runtime: every formula, font and section table ships inside the app.
 | Concrete & Masonry | Concrete mix by class AA to C, rebar lap splices, CHB wall (blocks, mortar, plaster, rebar) |
 | Estimating | Formworks, cement plaster, tile work, painting, roofing sheets, tie wire |
 | Structural | Beam analysis with diagrams, steel sections table, rebar weight |
-| NSCP Design | Load combinations, RC beam, one-way slab, RC column, isolated footing, seismic base shear, wind pressure |
+| NSCP Design | Load combinations, RC beam, one-way and two-way slab, RC column with moment, isolated footing, seismic base shear, seismic detailing, wind pressure |
 | Earthwork & Geotechnical | Cut & fill (end-area and grid), Terzaghi bearing capacity, gradient converter |
 | Hydraulics | Manning open channel flow, Rational Method runoff |
 | Surveying | Leveling, traverse closure and lot area by DMD, horizontal curve, vertical curve |
@@ -76,7 +76,7 @@ src/
     concrete/{mix,lap,block}/
     estimate/{formworks,plaster,tiles,paint,roofing,tie-wire}/
     structural/{beam,sections,rebar}/
-    design/{loads,rc-beam,slab,column,footing,seismic,wind}/
+    design/{loads,rc-beam,slab,two-way-slab,column,footing,seismic,seismic-detail,wind}/
     earthwork/{cut-fill,bearing,gradient}/
     hydraulics/{manning,rational}/
     survey/{leveling,traverse,horizontal-curve,vertical-curve}/
@@ -142,13 +142,14 @@ Built for reading in sunlight with gloves on.
 | Tiles, paint, roofing | Geometry plus editable coverage figures; check the product |
 | Steel sections | AISC W and C shapes (ASTM A6), JIS G 3192 H-beams, local angle bars and C-purlins |
 | Load combinations | NSCP 2015 Section 203 |
-| RC beam, slab, column, footing | NSCP 2015 Chapter 4 (ACI 318-14), strength design |
+| RC beam, slab, column, footing | NSCP 2015 Chapter 4 (ACI 318-14), strength design; column interaction by strain compatibility; two-way slabs by the direct design method |
+| Seismic detailing | NSCP 2015 Section 418 (ACI 318-14 Chapter 18), special moment frames |
 | Seismic base shear | NSCP 2015 Section 208.5.2, static force procedure |
 | Wind pressure | NSCP 2015 Section 207 (after ASCE 7-10), directional procedure |
 | Beam analysis | Elastic superposition, simply supported |
 | Cut & fill | Average end area; four-corner grid method |
-| Bearing capacity | Terzaghi, general shear |
-| Manning, Rational Method | V = (1/n) R^(2/3) S^(1/2); Q = C i A / 360 |
+| Bearing capacity | Terzaghi, general shear; NSCP 2015 Table 304-1 presumptive pressures |
+| Manning, Rational Formula | V = (1/n) R^(2/3) S^(1/2); Q = C i A / 3.6 with DPWH runoff coefficients, for catchments under 20 km² |
 | Leveling, traverse, curves | Height of instrument; compass rule and DMD; simple circular and parabolic curves |
 
 W and H section properties are computed from the rolled dimensions and unit mass, and a
