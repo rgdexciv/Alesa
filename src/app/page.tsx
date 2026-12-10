@@ -26,9 +26,8 @@ export default function Home() {
           Civil engineering calculators for site
         </h1>
         <p className="mt-2 text-ink-2">
-          {TOOL_COUNT} calculators in {SECTIONS.length} sections, set up for Philippine practice.
-          Everything runs on this phone,
-          with no signal needed.
+          Your ex might forgive you. Concrete won’t. {TOOL_COUNT} calculators for every load
+          except emotional baggage. Zero signal. Zero excuses.
         </p>
 
         {SECTIONS.map((module) => (
