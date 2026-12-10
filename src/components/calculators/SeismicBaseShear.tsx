@@ -10,21 +10,33 @@ import {
 import { fmt, parseNum, parseOptional } from "@/lib/format";
 import { useToolState } from "@/lib/store";
 import { NumberField } from "../ui/NumberField";
-import { Basis, ResultHero, Rows } from "../ui/Result";
+import { Basis, Notice, ResultHero, Rows } from "../ui/Result";
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { FieldRow, ToolShell } from "../ui/ToolShell";
 
-/** Structural systems with their R and the period coefficient group. */
-const SYSTEMS: Record<string, { label: string; R: string; frame: FrameType }> = {
-  "smrf-concrete": { label: "Concrete special moment frame, R 8.5", R: "8.5", frame: "concrete" },
-  "imrf-concrete": { label: "Concrete intermediate moment frame, R 5.5", R: "5.5", frame: "concrete" },
-  "omrf-concrete": { label: "Concrete ordinary moment frame, R 3.5", R: "3.5", frame: "concrete" },
-  "smrf-steel": { label: "Steel special moment frame, R 8.5", R: "8.5", frame: "steel" },
-  "omrf-steel": { label: "Steel ordinary moment frame, R 4.5", R: "4.5", frame: "steel" },
-  "wall-frame": { label: "Building frame with concrete shear walls, R 5.5", R: "5.5", frame: "other" },
-  "wall-bearing": { label: "Bearing wall, concrete or masonry shear walls, R 4.5", R: "4.5", frame: "other" },
-  dual: { label: "Dual: shear walls with special moment frame, R 8.5", R: "8.5", frame: "other" },
+/**
+ * Structural systems with R, the period coefficient group and the Zone 4 limit
+ * from NSCP 2015 Tables 208-11A and 208-11B: a height in metres, "NL" for no
+ * limit or "NP" for not permitted. None of these has a limit in Zone 2.
+ */
+interface StructuralSystem {
+  label: string;
+  R: string;
+  frame: FrameType;
+  zone4: number | "NL" | "NP";
+}
+const SYSTEMS: Record<string, StructuralSystem> = {
+  "smrf-concrete": { label: "Concrete special moment frame, R 8.5", R: "8.5", frame: "concrete", zone4: "NL" },
+  "imrf-concrete": { label: "Concrete intermediate moment frame, R 5.5", R: "5.5", frame: "concrete", zone4: "NP" },
+  "omrf-concrete": { label: "Concrete ordinary moment frame, R 3.5", R: "3.5", frame: "concrete", zone4: "NP" },
+  "smrf-steel": { label: "Steel special moment frame, R 8.0", R: "8.0", frame: "steel", zone4: "NL" },
+  "imrf-steel": { label: "Steel intermediate moment frame, R 4.5", R: "4.5", frame: "steel", zone4: "NP" },
+  "omrf-steel": { label: "Steel ordinary moment frame, R 3.5", R: "3.5", frame: "steel", zone4: "NP" },
+  "wall-frame": { label: "Building frame, special concrete shear walls, R 5.0", R: "5.0", frame: "other", zone4: 75 },
+  "wall-frame-ordinary": { label: "Building frame, ordinary concrete shear walls, R 5.6", R: "5.6", frame: "other", zone4: "NP" },
+  "wall-bearing": { label: "Bearing wall, special concrete shear walls, R 4.5", R: "4.5", frame: "other", zone4: 50 },
+  dual: { label: "Dual: shear walls with special moment frame, R 8.5", R: "8.5", frame: "other", zone4: "NL" },
 };
 
 const KEY = "design-seismic";
@@ -63,16 +75,22 @@ const IMPORTANCE = [
   { value: "1.5" as const, label: "1.5", detail: "essential" },
 ];
 const SYSTEM_OPTIONS = Object.entries(SYSTEMS).map(([value, system]) => ({ value, label: system.label }));
+/** Short names, matching the rows above: the formulas are under "Formula and assumptions". */
 const GOVERNS = {
-  period: "Period: Cv·I·W / (R·T)",
-  upper: "Upper limit: 2.5·Ca·I·W / R",
-  lower: "Lower limit: 0.11·Ca·I·W",
-  lowerZone4: "Zone 4 lower limit: 0.8·Z·Nv·I·W / R",
+  period: "By period",
+  upper: "Upper limit",
+  lower: "Lower limit",
+  lowerZone4: "Zone 4 limit",
 };
 
 export function SeismicBaseShear() {
   const [s, patch, reset] = useToolState(KEY, DEFAULTS);
   const zone4 = s.zone === "4";
+  // A named system takes its R from the table, which also corrects inputs saved
+  // when the table held an older value.
+  const system = s.system in SYSTEMS ? SYSTEMS[s.system] : undefined;
+  const R = system ? system.R : s.R;
+  const limit = zone4 && system ? system.zone4 : "NL";
 
   const r = baseShear({
     zone: s.zone,
@@ -80,7 +98,7 @@ export function SeismicBaseShear() {
     source: s.source,
     distanceKm: parseOptional(s.distance) ?? NaN,
     importance: Number(s.importance),
-    R: parseNum(s.R),
+    R: parseNum(R),
     frame: s.frame,
     height: parseNum(s.height),
     weight: parseNum(s.weight),
@@ -97,7 +115,7 @@ export function SeismicBaseShear() {
       state={s}
       onReset={reset}
       summary={
-        r && `Zone ${s.zone}, ${s.soil}, R ${s.R}: V ${fmt(r.V, 0)} kN, ${fmt(r.coefficient * 100, 1)}% of W`
+        r && `Zone ${s.zone}, ${s.soil}, R ${R}: V ${fmt(r.V, 0)} kN, ${fmt(r.coefficient * 100, 1)}% of W`
       }
       hero={
         <ResultHero
@@ -132,9 +150,17 @@ export function SeismicBaseShear() {
       <Segmented legend="Importance factor I" value={s.importance} options={IMPORTANCE} onChange={(importance) => patch({ importance })} />
       <SelectField label="Structural system" value={s.system} options={SYSTEM_OPTIONS} placeholder="Custom R" onChange={chooseSystem} />
       <FieldRow>
-        <NumberField label="R" value={s.R} onChange={(R) => patch({ R, system: "custom" })} />
+        <NumberField label="R" value={R} onChange={(R) => patch({ R, system: "custom" })} />
         <NumberField label="Height hn" unit="m" value={s.height} onChange={(height) => patch({ height })} />
       </FieldRow>
+      {limit === "NP" && (
+        <Notice tone="bad">NSCP 2015 Table 208-11 does not permit this system in Zone 4.</Notice>
+      )}
+      {typeof limit === "number" && parseNum(s.height) > limit && (
+        <Notice tone="bad">
+          NSCP 2015 Table 208-11 limits this system to {limit} m in Zone 4.
+        </Notice>
+      )}
       <NumberField
         label="Seismic weight W"
         unit="kN"
@@ -177,7 +203,14 @@ export function SeismicBaseShear() {
         <p>
           Zone 4 has Z = 0.40 and uses near-source factors Na and Nv, interpolated by distance:
           source A gives Na 1.5 and Nv 2.0 at 2 km or less, falling to 1.0 at 10 and 15 km.
-          Zone 2 has Z = 0.20 with no near-source factors.
+          Zone 2 has Z = 0.20 with no near-source factors; it covers Palawan except Busuanga,
+          Sulu and Tawi-Tawi.
+        </p>
+        <p>
+          R values and Zone 4 limits are from Tables 208-11A and 208-11B. Zone 4 does not
+          permit intermediate or ordinary moment frames, or ordinary shear walls. It limits
+          special concrete shear walls to 75 m in a building frame and 50 m in a bearing wall
+          system.
         </p>
         <p>
           The static procedure is limited to regular structures and to height. Vertical
