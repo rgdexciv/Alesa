@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeBeam, bendingStress, flexuralStiffness } from "./beam";
-import { terzaghiBearing, terzaghiFactors } from "./bearing";
+import { presumptiveBearing, terzaghiBearing, terzaghiFactors } from "./bearing";
 import { endAreaVolume, gridVolume } from "./earthwork";
 import { fromDegrees, fromPercent, fromRatio, slopeOverRun } from "./gradient";
 import {
@@ -201,6 +201,35 @@ describe("bearing capacity", () => {
     expect(circular.qUltimate).toBeCloseTo(18 * strip.Nq + 0.3 * 18 * 2 * 19.13, 6);
     expect(circular.area).toBeCloseTo(Math.PI, 9);
     expect(strip.pressure).toBeNull();
+  });
+});
+
+describe("presumptive bearing pressure", () => {
+  it("starts from the table value", () => {
+    expect(presumptiveBearing("sand", 0.3, 0.3)).toMatchObject({ base: 75, steps: 0, factor: 1, allowable: 75, applicable: true });
+    expect(presumptiveBearing("clay", 0.4, 0.5)!.allowable).toBe(50);
+    expect(presumptiveBearing("bedrock", 0.3, 0.3)!.allowable).toBe(200);
+    expect(presumptiveBearing("gravel", 0.3, 0.3)!.allowable).toBe(100);
+  });
+
+  it("adds 20% for each extra 300 mm of width or depth", () => {
+    // 1.5 m wide is four steps, 1.2 m deep is three: 1 + 0.2 x 7 = 2.4.
+    const r = presumptiveBearing("sand", 1.5, 1.2)!;
+    expect(r.steps).toBe(7);
+    expect(r.factor).toBeCloseTo(2.4, 9);
+    expect(r.allowable).toBeCloseTo(180, 9);
+    expect(presumptiveBearing("clay", 0.6, 0.6)!.allowable).toBeCloseTo(70, 9);
+  });
+
+  it("stops at three times the table value", () => {
+    expect(presumptiveBearing("bedrock", 3, 3)!.allowable).toBe(600);
+    expect(presumptiveBearing("clay", 2.4, 2.4)!.factor).toBe(3);
+  });
+
+  it("flags footings under the 300 mm minimum", () => {
+    expect(presumptiveBearing("sand", 0.2, 0.6)!.applicable).toBe(false);
+    expect(presumptiveBearing("sand", 1, 0)!.applicable).toBe(false);
+    expect(presumptiveBearing("sand", NaN, 1)).toBeNull();
   });
 });
 

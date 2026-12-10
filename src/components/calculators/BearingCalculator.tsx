@@ -2,14 +2,18 @@
 
 import {
   MAX_FRICTION_ANGLE,
+  PRESUMPTIVE_PRESSURE,
+  presumptiveBearing,
   terzaghiBearing,
   type FootingShape,
+  type SoilClass,
 } from "@/lib/calc/bearing";
 import { fmt, parseNum, parseOptional } from "@/lib/format";
 import { useToolState } from "@/lib/store";
 import { NumberField } from "../ui/NumberField";
-import { Basis, ResultHero, Rows, type HeroStatus } from "../ui/Result";
+import { Basis, Notice, ResultHero, Rows, type HeroStatus } from "../ui/Result";
 import { Segmented } from "../ui/Segmented";
+import { SelectField } from "../ui/SelectField";
 import { FieldRow, ToolShell } from "../ui/ToolShell";
 
 const KEY = "earthwork-bearing";
@@ -22,7 +26,13 @@ const DEFAULTS = {
   unitWeight: "18",
   fs: "3",
   load: "",
+  soilClass: "sand" as SoilClass,
 };
+
+const SOIL_CLASSES = (Object.keys(PRESUMPTIVE_PRESSURE) as SoilClass[]).map((value) => ({
+  value,
+  label: `${PRESUMPTIVE_PRESSURE[value].label}: ${PRESUMPTIVE_PRESSURE[value].pressure} kPa`,
+}));
 
 const SHAPES: { value: FootingShape; label: string }[] = [
   { value: "strip", label: "Strip" },
@@ -45,6 +55,7 @@ export function BearingCalculator() {
     load: parseOptional(s.load),
   });
 
+  const presumptive = presumptiveBearing(s.soilClass, parseNum(s.width), parseNum(s.depth));
   const phiTooHigh = phi > MAX_FRICTION_ANGLE;
   const isStrip = s.shape === "strip";
 
@@ -71,7 +82,8 @@ export function BearingCalculator() {
       hero={
         <ResultHero
           values={[
-            { label: "Allowable", value: fmt(r?.qAllowable, 0), unit: "kPa" },
+            { label: "Terzaghi", value: fmt(r?.qAllowable, 0), unit: "kPa" },
+            { label: "NSCP table", value: fmt(presumptive?.allowable, 0), unit: "kPa" },
             { label: "Ultimate", value: fmt(r?.qUltimate, 0), unit: "kPa" },
           ]}
           status={status}
@@ -134,6 +146,12 @@ export function BearingCalculator() {
         onChange={(load) => patch({ load })}
         hint="Service load including footing weight. Leave empty to skip the check."
       />
+      <SelectField
+        label="Class of material, for the NSCP table value"
+        value={s.soilClass}
+        options={SOIL_CLASSES}
+        onChange={(soilClass) => patch({ soilClass: soilClass as SoilClass })}
+      />
 
       <Rows
         title="Capacity"
@@ -151,6 +169,25 @@ export function BearingCalculator() {
         ]}
       />
       <Rows
+        title="NSCP presumptive value"
+        rows={[
+          { label: "Table 304-1 value", value: fmt(presumptive?.base, 0), unit: "kPa" },
+          {
+            label: "Increase for width and depth",
+            value: presumptive ? `× ${fmt(presumptive.factor, 1)}` : fmt(null),
+          },
+          { label: "Presumptive allowable", value: fmt(presumptive?.allowable, 0), unit: "kPa" },
+          ...(r?.pressure != null && presumptive
+            ? [{ label: "Applied / presumptive", value: fmt(r.pressure / presumptive.allowable, 2) }]
+            : []),
+        ]}
+      />
+      {presumptive && !presumptive.applicable && (
+        <Notice tone="bad">
+          The table needs a footing at least 300 mm wide and 300 mm deep into natural grade.
+        </Notice>
+      )}
+      <Rows
         title="Bearing capacity factors"
         rows={[
           { label: "Nc", value: fmt(r?.Nc, 2) },
@@ -160,7 +197,17 @@ export function BearingCalculator() {
       />
 
       <Basis>
-        <p>Terzaghi, general shear failure, vertical central load.</p>
+        <p>
+          <b>NSCP table.</b> NSCP 2015 Table 304-1 gives presumptive allowable foundation
+          pressures for use when no soil investigation sets a value: bedrock 200, sedimentary
+          rock 100, sandy gravel 100, sand 75, clay 50 kPa. They apply to footings at least
+          300 mm wide and 300 mm deep, and rise 20% for each further 300 mm of width or depth,
+          to at most three times the table value.
+        </p>
+        <p>
+          <b>Terzaghi.</b> General shear failure, vertical central load. Use it with tested
+          soil properties; where the two differ, the soil report governs.
+        </p>
         <p>
           Strip: <code>q ult = c·Nc + q·Nq + 0.5·γ·B·Nγ</code>
           <br />

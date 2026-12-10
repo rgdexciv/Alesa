@@ -124,3 +124,54 @@ export function terzaghiBearing(input: BearingInput): BearingResult | null {
     utilization: pressure != null ? pressure / qAllowable : null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Presumptive values, NSCP 2015 Table 304-1
+// ---------------------------------------------------------------------------
+
+export type SoilClass = "bedrock" | "rock" | "gravel" | "sand" | "clay";
+
+/** Allowable foundation pressure by class of material, kPa. */
+export const PRESUMPTIVE_PRESSURE: Record<SoilClass, { label: string; pressure: number }> = {
+  bedrock: { label: "Massive crystalline bedrock", pressure: 200 },
+  rock: { label: "Sedimentary and foliated rock", pressure: 100 },
+  gravel: { label: "Sandy gravel or gravel (GW, GP)", pressure: 100 },
+  sand: { label: "Sand, silty or clayey sand, silty or clayey gravel (SW, SP, SM, SC, GM, GC)", pressure: 75 },
+  clay: { label: "Clay, sandy or silty clay, clayey silt (CL, ML, MH, CH)", pressure: 50 },
+};
+
+/** Table values are for footings at least this wide and this deep into natural grade, m. */
+export const PRESUMPTIVE_MIN_SIZE = 0.3;
+
+export interface PresumptiveResult {
+  /** Table value, kPa */
+  base: number;
+  /** Whole 300 mm steps of width and of depth beyond the minimum */
+  steps: number;
+  /** Multiplier on the table value, 1.0 to 3.0 */
+  factor: number;
+  /** Presumptive allowable pressure, kPa */
+  allowable: number;
+  /** False when the footing is narrower or shallower than the 300 mm minimum */
+  applicable: boolean;
+}
+
+/**
+ * The table value rises 20% for each additional 300 mm of width or depth,
+ * up to three times the table value.
+ */
+export function presumptiveBearing(soil: SoilClass, width: number, depth: number): PresumptiveResult | null {
+  if (!isPos(width) || !isNonNeg(depth)) return null;
+  const base = PRESUMPTIVE_PRESSURE[soil].pressure;
+  const extra = (size: number) =>
+    Math.max(0, Math.floor((size - PRESUMPTIVE_MIN_SIZE) / PRESUMPTIVE_MIN_SIZE + 1e-9));
+  const steps = extra(width) + extra(depth);
+  const factor = Math.min(1 + 0.2 * steps, 3);
+  return {
+    base,
+    steps,
+    factor,
+    allowable: base * factor,
+    applicable: width >= PRESUMPTIVE_MIN_SIZE - 1e-9 && depth >= PRESUMPTIVE_MIN_SIZE - 1e-9,
+  };
+}
