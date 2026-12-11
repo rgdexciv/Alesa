@@ -3,11 +3,10 @@ name: Device test
 # Builds the release APK, installs it on an Android emulator and drives it through adb.
 # The screenshots and the report are kept as an artifact of the run.
 # Start it from the Actions tab, or with: gh workflow run device-test.yml
+# Fetch the results with: gh run download
 
 on:
   workflow_dispatch:
-  push:
-    branches: [device-test]
 
 permissions:
   contents: read
@@ -23,8 +22,9 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      # Two WebView generations: before 140 Capacitor insets the page, from 140 the page
-      # draws under the system bars itself.
+      # Two Android versions. Both images ship a WebView older than 140 (124 and 133), so
+      # Capacitor insets the page. From 140 the page draws under the system bars itself,
+      # and that path is not covered here.
       matrix:
         include:
           - api-level: 35
