@@ -5,6 +5,7 @@ import { ChevronRight, FolderInput, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { db, deleteProject, moveEntry, renameProject, type HistoryEntry } from "@/lib/db";
 import {
   calculations,
@@ -29,12 +30,17 @@ const STORAGE_FAILED = "Storage may be full or blocked.";
 const when = (ts: number) =>
   new Date(ts).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+/** DOM id of a save's bin button, so focus can return to it. */
+const binId = (entry: HistoryEntry) => `delete-save-${entry.id}`;
+
 export function HistoryList() {
   const router = useRouter();
   const entries = useLiveQuery(() => db.history.orderBy("ts").reverse().toArray(), []);
   const projects = useLiveQuery(() => db.projects.toArray(), []);
   const [chosen, setChosen] = useState<ProjectFilter>("all");
   const [moving, setMoving] = useState<HistoryEntry | null>(null);
+  /** Id of the save whose row is asking "Delete this calculation?", one at a time. */
+  const [deleting, setDeleting] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -74,7 +80,24 @@ export function HistoryList() {
   const choose = (value: string) => {
     setChosen(value === "all" || value === "none" ? value : Number(value));
     setConfirming(false);
+    setDeleting(null);
     setFailure(null);
+  };
+
+  const remove = async (entry: HistoryEntry) => {
+    try {
+      await db.history.delete(entry.id);
+      setFailure(null);
+    } catch {
+      setFailure(`Could not delete the calculation. ${STORAGE_FAILED}`);
+    }
+    setDeleting(null);
+  };
+
+  /** Back out of the question and hand focus back to the bin that asked it. */
+  const keep = (entry: HistoryEntry) => {
+    flushSync(() => setDeleting(null));
+    document.getElementById(binId(entry))?.focus();
   };
 
   const move = async (entry: HistoryEntry, project: Project | null) => {
@@ -135,25 +158,45 @@ export function HistoryList() {
                   </span>
                   <ChevronRight aria-hidden="true" className="size-6 shrink-0" />
                 </button>
-                <div className="flex items-stretch border-t-2 border-line-soft">
-                  <button
-                    type="button"
-                    onClick={() => setMoving(entry)}
-                    aria-label={`Move ${entry.title}, saved ${when(entry.ts)}. Now in ${project?.name ?? "no project"}`}
-                    className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 px-3.5 py-2 text-left text-label font-semibold focus-visible:-outline-offset-3 active:bg-surface"
+                {deleting === entry.id ? (
+                  <div
+                    role="group"
+                    aria-label={`Delete ${entry.title}, saved ${when(entry.ts)}?`}
+                    className="flex flex-col gap-2 border-t-2 border-line-soft p-3"
                   >
-                    <FolderInput aria-hidden="true" className="size-5 shrink-0" />
-                    <span className="min-w-0 break-words">{project?.name ?? "No project"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => db.history.delete(entry.id)}
-                    aria-label={`Delete ${entry.title}, saved ${when(entry.ts)}`}
-                    className="flex w-14 shrink-0 items-center justify-center border-l-2 border-line-soft focus-visible:-outline-offset-3 active:bg-surface"
-                  >
-                    <Trash2 aria-hidden="true" className="size-5" />
-                  </button>
-                </div>
+                    <p className="text-label font-semibold">Delete this calculation?</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button variant="solid" onClick={() => remove(entry)}>
+                        Delete
+                      </Button>
+                      {/* Focus lands on the safe answer. */}
+                      <Button autoFocus onClick={() => keep(entry)}>
+                        Keep
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-stretch border-t-2 border-line-soft">
+                    <button
+                      type="button"
+                      onClick={() => setMoving(entry)}
+                      aria-label={`Move ${entry.title}, saved ${when(entry.ts)}. Now in ${project?.name ?? "no project"}`}
+                      className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 px-3.5 py-2 text-left text-label font-semibold focus-visible:-outline-offset-3 active:bg-surface"
+                    >
+                      <FolderInput aria-hidden="true" className="size-5 shrink-0" />
+                      <span className="min-w-0 break-words">{project?.name ?? "No project"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      id={binId(entry)}
+                      onClick={() => setDeleting(entry.id)}
+                      aria-label={`Delete ${entry.title}, saved ${when(entry.ts)}`}
+                      className="flex w-14 shrink-0 items-center justify-center border-l-2 border-line-soft focus-visible:-outline-offset-3 active:bg-surface"
+                    >
+                      <Trash2 aria-hidden="true" className="size-5" />
+                    </button>
+                  </div>
+                )}
               </li>
             );
           })}
