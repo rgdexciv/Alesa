@@ -6,7 +6,8 @@ import { syncSystemChrome } from "@/lib/theme";
 
 /**
  * Platform glue with no UI.
- * In the APK: Android back steps through in-app history, then backgrounds the app.
+ * In the APK: Android back closes an open sheet, else steps through in-app history,
+ * then backgrounds the app.
  * In a browser: registers the service worker so the site keeps working offline.
  */
 export function NativeBridge() {
@@ -26,7 +27,10 @@ export function NativeBridge() {
     import("@capacitor/app")
       .then(({ App }) =>
         App.addListener("backButton", ({ canGoBack }) => {
-          if (canGoBack) window.history.back();
+          // An open sheet takes Back first, as a native dialog does.
+          const sheet = document.querySelector<HTMLDialogElement>("dialog[open]");
+          if (sheet) sheet.close();
+          else if (canGoBack) window.history.back();
           else App.minimizeApp();
         }),
       )
