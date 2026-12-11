@@ -23,8 +23,14 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      # Two WebView generations: before 140 Capacitor insets the page, from 140 the page
+      # draws under the system bars itself.
       matrix:
-        api-level: [35]
+        include:
+          - api-level: 35
+            target: default
+          - api-level: 36
+            target: google_apis
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,7 +74,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
-          target: default
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_7
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
