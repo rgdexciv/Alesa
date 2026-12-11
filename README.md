@@ -70,6 +70,22 @@ Signing does not hide the code. An APK is a zip file, and the calculators inside
 minified JavaScript that anyone can unpack and read, the same files the website serves.
 No source maps, comments, tests or TypeScript ship in either.
 
+## Device test
+
+`gh workflow run device-test.yml` builds the release APK on GitHub Actions, installs it on
+Android 15 and Android 16 emulators with no network, and drives it through adb: open a
+calculator, type, save to a new project, History, Back at every level, a restart, dark
+mode and landscape. `gh run download` fetches the report and a screenshot of every step.
+The build there is signed with a key made for the run; yours stays on your machine.
+
+Both emulator images carry a WebView older than 140, where Capacitor insets the page
+between the system bars. A current phone has a newer one, where the page draws under the
+bars and pads itself with `env(safe-area-inset-*)`. That layout is not covered by the
+emulators, so check it on a phone before a wide release.
+
+The script also runs against a phone on USB: `node scripts/device-test.mjs
+dist/Alesa-release.apk`. It switches the phone to aeroplane mode and leaves it there.
+
 ## Setting up from scratch
 
 The commands that produced this project:
@@ -130,6 +146,8 @@ scripts/
   build-sw.mjs              generates the precaching service worker
   make-icons.mjs            renders app icons and Android launch screens
   build-apk.mjs             runs Gradle and copies the APK to dist/
+  device-test.mjs           drives the installed app through adb, with screenshots
+android/app/src/main/java/  the activity and one plugin, which colours the system bar area
 ```
 
 Pages are thin server components. Each calculator is a client component that reads its
