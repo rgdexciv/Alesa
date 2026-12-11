@@ -19,6 +19,11 @@ fetched at runtime: every formula, font and section table ships inside the app.
 The bottom bar has five tabs that group these sections: Estimate, Structure, Site, Survey
 and Units.
 
+Any result can be saved with its inputs. Saving asks which project it belongs to: the one
+last used, another one, a new one named on the spot, or none. The History screen filters
+by project, moves a save between projects, and renames or deletes a project. Saves and
+projects stay on the device.
+
 ## Commands
 
 ```bash
@@ -86,12 +91,13 @@ src/
     calc/                   pure TypeScript formulas, no React, fully unit tested
     data/steel-sections.ts  153 sections: AISC W and C, JIS H-beams, angle bars, C-purlins
     modules.ts              sections and tabs driving the home screen and the bottom bar
-    store.ts                calculator inputs persisted to localStorage
-    db.ts                   saved calculations in IndexedDB (Dexie)
+    store.ts                calculator inputs and the current project, in localStorage
+    db.ts                   saved calculations and projects in IndexedDB (Dexie)
+    projects.ts             project names, sorting and filtering, unit tested
     theme.ts                light and dark theme
   components/
     shell/                  header, bottom tabs, theme toggle, native bridge
-    ui/                     number field, segmented control, result panel, buttons
+    ui/                     number field, segmented control, result panel, buttons, project sheet
     calculators/            one client component per calculator
 scripts/
   fix-export.mjs            repairs prefetch file names when exporting on Windows
