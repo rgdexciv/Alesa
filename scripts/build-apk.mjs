@@ -1,5 +1,10 @@
 /**
- * Builds the debug APK with Gradle and copies it to `dist/`.
+ * Builds an APK with Gradle and copies it to `dist/`: the debug build, or with
+ * `--release` the release build signed with your own key.
+ *
+ * The release build reads the key from the file named by ALESA_KEYSTORE_PROPERTIES,
+ * or from ~/.alesa/keystore.properties (storeFile, storePassword, keyAlias,
+ * keyPassword). Keep that file and the keystore out of the repository.
  *
  * Needs JDK 21 (Capacitor 8 / Gradle 8.14 do not run on JDK 25) and the Android
  * SDK. JAVA_HOME is used when set; otherwise a JDK 21 under ~/.jdks is picked up.
@@ -12,6 +17,16 @@ import { join, resolve } from "node:path";
 
 const windows = process.platform === "win32";
 const env = { ...process.env };
+const variant = process.argv.includes("--release") ? "release" : "debug";
+
+if (variant === "release") {
+  const keystore =
+    env.ALESA_KEYSTORE_PROPERTIES ?? join(homedir(), ".alesa", "keystore.properties");
+  if (!existsSync(keystore)) {
+    console.error(`No signing key: ${keystore} is missing. See "Release build" in the README.`);
+    process.exit(1);
+  }
+}
 
 if (!env.JAVA_HOME) {
   const jdks = join(homedir(), ".jdks");
@@ -42,7 +57,8 @@ if (!env.ANDROID_HOME && !env.ANDROID_SDK_ROOT && !existsSync(localProperties)) 
 }
 
 // An explicit relative path: some shells do not search the current folder.
-const gradle = spawnSync(windows ? ".\\gradlew.bat" : "./gradlew", ["assembleDebug", "--console=plain"], {
+const task = variant === "release" ? "assembleRelease" : "assembleDebug";
+const gradle = spawnSync(windows ? ".\\gradlew.bat" : "./gradlew", [task, "--console=plain"], {
   cwd: "android",
   env,
   stdio: "inherit",
@@ -50,8 +66,8 @@ const gradle = spawnSync(windows ? ".\\gradlew.bat" : "./gradlew", ["assembleDeb
 });
 if (gradle.status !== 0) process.exit(gradle.status ?? 1);
 
-const built = "android/app/build/outputs/apk/debug/app-debug.apk";
+const built = `android/app/build/outputs/apk/${variant}/app-${variant}.apk`;
 mkdirSync("dist", { recursive: true });
-const target = "dist/Alesa-debug.apk";
+const target = `dist/Alesa-${variant}.apk`;
 copyFileSync(built, target);
 console.log(`\nAPK: ${resolve(target)} (${(statSync(target).size / 1e6).toFixed(1)} MB)`);
