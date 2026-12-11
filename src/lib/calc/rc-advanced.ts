@@ -404,10 +404,16 @@ export function twoWaySlab(input: TwoWayInput): TwoWayResult | null {
   const strips: StripDesign[] = [];
   for (const [location, share] of shares) {
     const panelMoment = share * Mo;
-    const columnStrip = shareAt(location) * panelMoment;
+    // On beams at an exterior support the column strip share runs from the
+    // stiff-beam value (edge beam with a torsion ratio βt of 2.5 or more) up to
+    // 1.0 (βt = 0), NSCP 2015 Table 408.10.5.2. The edge beam's torsional
+    // stiffness is not an input, so each strip takes the end of that range that
+    // gives it more moment.
+    const atEdgeBeam = beams && location === "Exterior support";
+    const columnStrip = (atEdgeBeam ? 1 : shareAt(location)) * panelMoment;
     const beamMoment = beams ? 0.85 * columnStrip : 0;
     const columnStripMoment = (columnStrip - beamMoment) / columnStripWidth;
-    const middleStripMoment = (panelMoment - columnStrip) / middleStripWidth;
+    const middleStripMoment = (panelMoment - shareAt(location) * panelMoment) / middleStripWidth;
     if (requiredSteel(Math.max(columnStripMoment, middleStripMoment), 1000, d, fc, fy) == null) return null;
     strips.push({
       location,

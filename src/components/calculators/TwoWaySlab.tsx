@@ -172,7 +172,10 @@ export function TwoWaySlab() {
         </p>
         <p>
           On beams, taken as stiff, the column strip takes 90%, 75% or 45% of each moment for a
-          span ratio l2/l1 of 0.5, 1 or 2, and the beam carries 85% of that. In a flat plate the
+          span ratio l2/l1 of 0.5, 1 or 2, and the beam carries 85% of that. At an exterior
+          support the share rises towards 100% as the edge beam gets weaker in torsion. Its
+          stiffness is not an input, so the column strip and beam are sized for 100% and the
+          middle strip for the stiff-beam share. In a flat plate the
           column strip takes 75% at interior supports, 60% at midspan and all of it at an
           exterior support.
         </p>

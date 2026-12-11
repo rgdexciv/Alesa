@@ -169,6 +169,12 @@ describe("two-way slab, direct design method", () => {
     expect(flat.strips[0].middleStripMoment).toBeCloseTo(0, 9);
     const beams = twoWaySlab({ ...panel, system: "beams", position: "end" })!;
     expect(beams.strips.map((s) => +(s.panelMoment / beams.Mo).toFixed(2))).toEqual([0.16, 0.57, 0.7]);
+    // Exterior support on beams: the column strip and beam are sized for the whole
+    // moment (edge beam weak in torsion), the middle strip for the stiff-beam share.
+    const edge = beams.strips[0];
+    expect(edge.beamMoment).toBeCloseTo(0.85 * edge.panelMoment, 9);
+    expect(edge.columnStripMoment).toBeCloseTo((0.15 * edge.panelMoment) / 2.5, 9);
+    expect(edge.middleStripMoment).toBeCloseTo((0.2 * edge.panelMoment) / 2.5, 9);
   });
 
   it("rejects a span shorter than its supports", () => {
