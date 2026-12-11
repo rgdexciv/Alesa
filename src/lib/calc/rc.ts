@@ -93,7 +93,7 @@ export interface ShearResult {
   spacingOk: boolean;
   /** Stirrups meet the minimum area for the spacing */
   minimumOk: boolean;
-  /** Vs exceeds 0.66 sqrt(f'c) b d: the section is too small */
+  /** Vs exceeds 0.67 sqrt(f'c) b d, NSCP 2015 Eq. 422.5.1.2: the section is too small */
   sectionTooSmall: boolean;
 }
 
@@ -113,7 +113,7 @@ export function beamShear(b: number, d: number, fc: number, fyt: number, Av: num
     maxSpacing,
     spacingOk: spacing <= maxSpacing + 1e-9,
     minimumOk: Av >= AvMin - 1e-9,
-    sectionTooSmall: Vs > (0.66 * root * b * d) / 1000,
+    sectionTooSmall: Vs > (0.67 * root * b * d) / 1000,
   };
 }
 
