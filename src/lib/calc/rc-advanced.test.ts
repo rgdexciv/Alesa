@@ -19,11 +19,16 @@ describe("special moment frame detailing", () => {
     expect(r.hoopSpacing).toBe(110);
     expect(r.spacingElsewhere).toBe(220);
     expect(r.spliceSpacing).toBe(100);
-    expect(r.minWidth).toBe(150);
+    // Second printing: at least 0.3h and at least 200 mm.
+    expect(r.minWidth).toBe(200);
     expect(r.widthOk).toBe(true);
     expect(r.spanOk).toBe(true);
     expect(smfBeam(300, 500, 440, 5000, 16)!.hoopSpacing).toBe(96);
     expect(smfBeam(200, 900, 840, 3000, 25)!).toMatchObject({ widthOk: false, spanOk: false, hoopSpacing: 150 });
+    expect(smfBeam(200, 400, 340, 3000, 16)!.widthOk).toBe(true);
+    expect(smfBeam(190, 400, 340, 3000, 16)!.widthOk).toBe(false);
+    // A deep beam must also be 0.3h wide: 250 mm is under 0.3 x 900.
+    expect(smfBeam(250, 900, 840, 5000, 25)!).toMatchObject({ minWidth: 270, widthOk: false });
   });
 
   it("confines a column over lo with hoops sized for Ash", () => {
@@ -46,6 +51,26 @@ describe("special moment frame detailing", () => {
     // 0.3 s bc f'c / fyt (Ag/Ach - 1) = 0.3 x 100 x 320 x 27.6 / 415 x 0.5625
     expect(r.AshAcrossWidth).toBeCloseTo(359.1, 1);
     expect(r.legsAcrossWidth).toBe(5);
+    // Not heavily loaded without Pu: 0.3 Ag f'c = 0.3 x 160000 x 27.6 N.
+    expect(r).toMatchObject({ highAxial: false, hxLimit: 350, hxOk: true });
+    expect(r.axialThreshold).toBeCloseTo(1324.8, 6);
+  });
+
+  it("adds the third hoop area expression to a heavily loaded column", () => {
+    const base = { width: 500, depth: 500, clearHeight: 3000, barDiameter: 20, hoopDiameter: 10, hx: 150, cover: 40, fc: 27.6, fyt: 415 };
+    const light = smfColumn({ ...base, Pu: 2000, supportedBars: 8 })!;
+    expect(light.highAxial).toBe(false);
+    const heavy = smfColumn({ ...base, Pu: 3000, supportedBars: 8 })!;
+    expect(heavy).toMatchObject({ highAxial: true, hxLimit: 200, hxOk: true, hoopSpacing: 120 });
+    // 0.2 kf kn Pu / (fyt Ach) x s x bc, with kf = 1 and kn = 8 / 6.
+    expect(heavy.AshAcrossWidth).toBeCloseTo(((0.2 * (8 / 6) * 3_000_000) / (415 * 420 * 420)) * 120 * 420, 6);
+    expect(heavy.AshAcrossWidth).toBeGreaterThan(light.AshAcrossWidth);
+    // Fewer tied bars raise kn; a wide bar spacing no longer qualifies.
+    expect(smfColumn({ ...base, Pu: 3000 })!.AshAcrossWidth).toBeGreaterThan(heavy.AshAcrossWidth);
+    expect(smfColumn({ ...base, Pu: 3000, hx: 250 })!.hxOk).toBe(false);
+    // Second printing: a 250 mm column qualifies, a 240 mm one does not.
+    expect(smfColumn({ ...base, width: 250, depth: 250 })!.dimensionsOk).toBe(true);
+    expect(smfColumn({ ...base, width: 240, depth: 240 })!.dimensionsOk).toBe(false);
   });
 
   it("flags slender or small columns and tightens so for wide bar spacing", () => {

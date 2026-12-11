@@ -2,7 +2,7 @@
 
 import { smfBeam, smfColumn } from "@/lib/calc/rc-advanced";
 import { STEEL_GRADES, type SteelGrade } from "@/lib/calc/rebar";
-import { fmt, parseNum } from "@/lib/format";
+import { fmt, parseNum, parseOptional } from "@/lib/format";
 import { useToolState } from "@/lib/store";
 import { NumberField } from "../ui/NumberField";
 import { Basis, ResultHero, Rows, type HeroStatus } from "../ui/Result";
@@ -25,6 +25,8 @@ const DEFAULTS = {
   hx: "200",
   fc: "27.6",
   fyt: "415" as SteelGrade,
+  Pu: "",
+  tiedBars: "8",
 };
 
 const MEMBERS = [
@@ -60,6 +62,8 @@ export function SeismicDetailing() {
         cover,
         fc: Number(s.fc),
         fyt: STEEL_GRADES[s.fyt].fy,
+        Pu: parseOptional(s.Pu) ?? 0,
+        supportedBars: parseNum(s.tiedBars),
       });
 
   let status: HeroStatus | null = null;
@@ -72,9 +76,13 @@ export function SeismicDetailing() {
       ? { tone: "bad", text: `Section does not qualify: ${problems.join("; ")}.` }
       : { tone: "ok", text: "Section proportions qualify." };
   } else if (column) {
-    status = column.dimensionsOk
-      ? { tone: "ok", text: "Section proportions qualify." }
-      : { tone: "bad", text: "Needs a least side of 300 mm and a side ratio of 0.4 or more." };
+    const problems = [
+      column.dimensionsOk ? null : "needs a least side of 250 mm and a side ratio of 0.4 or more",
+      column.hxOk ? null : `tied bar spacing hx over ${column.hxLimit} mm`,
+    ].filter(Boolean);
+    status = problems.length
+      ? { tone: "bad", text: `Section does not qualify: ${problems.join("; ")}.` }
+      : { tone: "ok", text: "Section proportions qualify." };
   }
   const spacing = beam?.hoopSpacing ?? column?.hoopSpacing;
   const zone = beam?.hoopZone ?? column?.confinedLength;
@@ -132,10 +140,25 @@ export function SeismicDetailing() {
             unit="mm"
             value={s.hx}
             onChange={(hx) => patch({ hx })}
-            hint="Largest centre-to-centre distance between bars held by a hoop corner or crosstie. At most 350 mm."
+            hint="Largest centre-to-centre distance between bars held by a hoop corner or crosstie. At most 350 mm, or 200 mm in a heavily loaded column."
           />
           <SelectField label="Concrete f'c" value={s.fc} options={FC_OPTIONS} onChange={(fc) => patch({ fc })} />
           <SelectField label="Hoop steel fyt" value={s.fyt} options={FY_OPTIONS} onChange={(fyt) => patch({ fyt: fyt as SteelGrade })} />
+          <NumberField
+            label="Factored axial load Pu, optional"
+            unit="kN"
+            value={s.Pu}
+            onChange={(Pu) => patch({ Pu })}
+            hint={`Enter it when it is more than ${column ? fmt(column.axialThreshold, 0) : "0.3·Ag·f'c in"} kN. It then adds a third hoop area check.`}
+          />
+          {column?.highAxial && (
+            <NumberField
+              label="Vertical bars tied by a hoop corner or crosstie"
+              value={s.tiedBars}
+              onChange={(tiedBars) => patch({ tiedBars })}
+              hint="Count around the core. A heavily loaded column needs every bar tied."
+            />
+          )}
         </>
       )}
 
@@ -160,6 +183,7 @@ export function SeismicDetailing() {
             { label: "Hoop spacing within lo, at most", value: limit(column?.hoopSpacing), unit: "mm" },
             { label: "Hoop spacing elsewhere, at most", value: limit(column?.spacingElsewhere), unit: "mm" },
             { label: "Limit so from bar spacing", value: fmt(column?.so, 0), unit: "mm" },
+            { label: "Heavily loaded above 0.3·Ag·f'c", value: fmt(column?.axialThreshold, 0), unit: "kN" },
             { label: "Hoop area across the width, Ash", value: fmt(column?.AshAcrossWidth, 0), unit: "mm²" },
             { label: `Legs of ${s.hoopDiameter} mm across the width`, value: column ? String(column.legsAcrossWidth) : fmt(null) },
             { label: "Hoop area across the depth, Ash", value: fmt(column?.AshAcrossDepth, 0), unit: "mm²" },
@@ -183,9 +207,11 @@ export function SeismicDetailing() {
               less.
             </p>
             <p>
-              Web width at least the smaller of <code>0.3h</code> and 250 mm; clear span at
-              least <code>4d</code>. Steel ratio at most 0.025, with two bars continuous top
-              and bottom. Positive moment strength at the joint face at least half the negative.
+              Web width at least <code>0.3h</code> and at least 200 mm, as the 2019 second
+              printing reads; the first printing asked for the smaller of <code>0.3h</code> and
+              250 mm. Clear span at least <code>4d</code>. Steel ratio at most 0.025, with two
+              bars continuous top and bottom. Positive moment strength at the joint face at
+              least half the negative.
             </p>
             <p>
               No lap splices in joints, within <code>2h</code> of a joint face or where the
@@ -204,18 +230,24 @@ export function SeismicDetailing() {
               Hoop area each way: the larger of{" "}
               <code>0.3·s·bc·f&apos;c / fyt × (Ag/Ach − 1)</code> and{" "}
               <code>0.09·s·bc·f&apos;c / fyt</code>, with the core measured to the outside of
-              the hoops.
+              the hoops. When Pu is more than <code>0.3·Ag·f&apos;c</code>, or f&apos;c is over
+              70 MPa, also <code>0.2·kf·kn·Pu·s·bc / (fyt·Ach)</code>, with{" "}
+              <code>kf = f&apos;c/175 + 0.6</code>, at least 1, and{" "}
+              <code>kn = nl / (nl − 2)</code> for nl tied bars. Every vertical bar must then be
+              tied and hx kept to 200 mm.
             </p>
             <p>
-              Least side 300 mm, side ratio 0.4 or more, vertical steel 1% to 6%, lap splices
+              Least side 250 mm as the 2019 second printing reads (300 mm in the first), side
+              ratio 0.4 or more, vertical steel 1% to 6%, lap splices
               only in the middle half of the height. Column flexural strengths at a joint must
               total at least 1.2 times the beam strengths.
             </p>
           </>
         )}
         <p>
-          Not covered: joint shear, the capacity design shear of beams and columns, the extra
-          hoop area for heavily loaded or high-strength columns, and walls.
+          Main bars in special moment frames are limited to Grade 420, sold as Grade 60 or 415
+          (Table 420.2.2.4(a)). Not covered: joint shear, the capacity design shear of beams
+          and columns, the steel ratio checks, and walls.
         </p>
       </Basis>
     </ToolShell>

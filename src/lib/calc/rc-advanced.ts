@@ -50,7 +50,9 @@ export function smfBeam(
   barDiameter: number,
 ): SmfBeamResult | null {
   if (!isPos(width, depth, effectiveDepth, clearSpan, barDiameter)) return null;
-  const minWidth = Math.min(0.3 * depth, 250);
+  // NSCP 2015 418.6.2.1 as the 2019 second printing reads: at least 0.3h and at
+  // least 200 mm. The first printing asks for the smaller of 0.3h and 250 mm.
+  const minWidth = Math.max(0.3 * depth, 200);
   return {
     hoopZone: 2 * depth,
     firstHoop: 50,
@@ -78,11 +80,22 @@ export interface SmfColumnInput {
   fc: number;
   /** Hoop yield strength, MPa */
   fyt: number;
+  /** Factored axial compression, kN. Needed only when it is above 0.3 Ag f'c. */
+  Pu?: number;
+  /** Bars around the core held by a hoop corner or a seismic hook, nl. At least 4. */
+  supportedBars?: number;
 }
 
 export interface SmfColumnResult {
-  /** Least side at least 300 mm and side ratio at least 0.4 */
+  /** Least side at least 250 mm and side ratio at least 0.4 */
   dimensionsOk: boolean;
+  /** 0.3 Ag f'c, kN: above it the column counts as heavily loaded */
+  axialThreshold: number;
+  /** Pu above that threshold, or f'c above 70 MPa */
+  highAxial: boolean;
+  /** Largest hx allowed, mm: 350, or 200 when heavily loaded */
+  hxLimit: number;
+  hxOk: boolean;
   /** Confined length from each joint face, mm */
   confinedLength: number;
   /** so = 100 + (350 - hx) / 3, kept between 100 and 150 mm */
@@ -101,7 +114,8 @@ export interface SmfColumnResult {
 
 export function smfColumn(input: SmfColumnInput): SmfColumnResult | null {
   const { width, depth, clearHeight, barDiameter, hoopDiameter, hx, cover, fc, fyt } = input;
-  if (!isPos(width, depth, clearHeight, barDiameter, hoopDiameter, hx, fc, fyt) || !isNonNeg(cover)) {
+  const Pu = input.Pu ?? 0;
+  if (!isPos(width, depth, clearHeight, barDiameter, hoopDiameter, hx, fc, fyt) || !isNonNeg(cover, Pu)) {
     return null;
   }
   const least = Math.min(width, depth);
@@ -112,15 +126,33 @@ export function smfColumn(input: SmfColumnInput): SmfColumnResult | null {
   const so = Math.min(150, Math.max(100, 100 + (350 - hx) / 3));
   const hoopSpacing = Math.min(least / 4, 6 * barDiameter, so);
   const areaRatio = (width * depth) / (coreWidth * coreDepth) - 1;
+  // Table 418.7.5.4 adds a third expression for heavily loaded or high-strength columns.
+  const axialThreshold = (0.3 * width * depth * fc) / 1000;
+  const highAxial = Pu > axialThreshold || fc > 70;
+  const kf = Math.max(fc / 175 + 0.6, 1);
+  const nl = input.supportedBars != null && input.supportedBars >= 4 ? input.supportedBars : 4;
+  const kn = nl / (nl - 2);
+  const axialRatio = highAxial ? (0.2 * kf * kn * Pu * 1000) / (fyt * coreWidth * coreDepth) : 0;
   // Ash for hoop legs that cross a core dimension bc.
   const ash = (bc: number) =>
-    Math.max((0.3 * hoopSpacing * bc * fc * areaRatio) / fyt, (0.09 * hoopSpacing * bc * fc) / fyt);
+    Math.max(
+      (0.3 * hoopSpacing * bc * fc * areaRatio) / fyt,
+      (0.09 * hoopSpacing * bc * fc) / fyt,
+      axialRatio * hoopSpacing * bc,
+    );
+  // 418.7.5.2(f): a heavily loaded column needs every bar tied and hx of 200 mm or less.
+  const hxLimit = highAxial ? 200 : 350;
   const legs = (area: number) => Math.max(2, Math.ceil(area / barArea(hoopDiameter) - 1e-9));
   const AshAcrossWidth = ash(coreWidth);
   const AshAcrossDepth = ash(coreDepth);
 
   return {
-    dimensionsOk: least >= 300 && least / Math.max(width, depth) >= 0.4,
+    // 418.7.2.1 as the 2019 second printing reads: 250 mm. The first printing has 300 mm.
+    dimensionsOk: least >= 250 && least / Math.max(width, depth) >= 0.4,
+    axialThreshold,
+    highAxial,
+    hxLimit,
+    hxOk: hx <= hxLimit + 1e-9,
     confinedLength: Math.max(width, depth, clearHeight / 6, 450),
     so,
     hoopSpacing,
