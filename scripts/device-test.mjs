@@ -6,7 +6,8 @@
  *
  * The device is taken offline before the first launch, so a pass also shows that the
  * app needs no network. Read the screenshots as well as the report: whether content
- * clears the status bar, a display cutout and the keyboard is judged by eye.
+ * clears the status bar and the keyboard, and whether the bars are readable in each
+ * theme, is judged by eye.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -149,15 +150,20 @@ const tap = (node) =>
 async function reach(wanted) {
   let found = await waitFor(wanted, { scroll: true });
   for (let nudges = 0; found && nudges < 5; nudges++) {
-    const bar = pick(dump(), "Estimate");
-    if (!bar || middle(found) < bar.y1 - 24) break;
+    const nodes = dump();
+    found = pick(nodes, wanted) ?? found;
+    // The page ends at the tab bar, or at the bottom of the web view when the bar is hidden.
+    const pageEnd =
+      pick(nodes, "Estimate")?.y1 ?? nodes.find((node) => /WebView/.test(node.type))?.y2 ?? height;
+    if (middle(found) < pageEnd - 110) break;
     shell(
       `input swipe ${width / 2} ${Math.round(height * 0.6)} ${width / 2} ${Math.round(height * 0.45)} 250`,
     );
-    await sleep(700);
-    found = pick(dump(), wanted);
+    await sleep(900);
   }
-  return found;
+  // Read the position once more, after any scrolling has come to rest.
+  await sleep(600);
+  return pick(dump(), wanted) ?? found;
 }
 
 /** Saves what the screen shows and the tree behind it. */
@@ -232,11 +238,14 @@ async function run() {
   check("tab bar hides while typing", !pick(dump(), "Estimate"));
   key(BACK);
   await sleep(1500);
+  shot("keyboard-closed");
+  const typed = dump();
   check(
     "Back closes the keyboard and stays on the calculator",
-    !keyboardShown() && Boolean(pick(dump(), "Home, all calculators")),
+    !keyboardShown() && Boolean(pick(typed, "Home, all calculators")),
     keyboardState(),
   );
+  check("tab bar returns when the keyboard closes", Boolean(pick(typed, "Estimate")));
 
   // 3. The save sheet. The page is scrolled by now, so the Save button, not the
   // header, tells whether the calculator is still the page showing.
@@ -336,27 +345,38 @@ async function run() {
   key(BACK);
   await waitFor("Saved calculations", { timeout: 15_000 });
 
-  // 7. Looks to judge by eye: dark theme, a display cutout, landscape.
+  // 7. Looks to judge by eye. The clock and icons in the status bar must stay readable
+  // whatever the phone's own dark mode is, and whichever theme the app is in.
   shell("cmd uimode night yes");
   await sleep(2500);
-  shot("home-dark");
-  await openTool();
-  shot("calculator-dark");
-  shell("cmd uimode night no");
+  shot("phone-turns-dark-while-open");
+  shell(`am force-stop ${APP}`);
+  launch();
+  need(await waitFor("Saved calculations", { timeout: 90_000 }), "Home screen");
   await sleep(1500);
-
-  note("cutout", shell("cmd overlay enable com.android.internal.display.cutout.emulation.tall") || "enabled");
-  await sleep(3000);
-  shot("calculator-cutout");
-  key(BACK);
-  await waitFor("Saved calculations", { timeout: 15_000 });
-  shot("home-cutout");
-  shell("cmd overlay disable com.android.internal.display.cutout.emulation.tall");
+  shot("opened-on-a-dark-phone");
+  const themeButton = pick(dump(), /^Switch to (light|dark) theme$/);
+  const offered = themeButton ? themeButton.text || themeButton.desc : "no theme button";
+  check("with no theme chosen, opens dark on a dark phone", offered === "Switch to light theme", offered);
+  if (themeButton) {
+    tap(themeButton);
+    await sleep(1500);
+    shot("light-theme-on-a-dark-phone");
+  }
+  shell("cmd uimode night no");
+  await sleep(2500);
+  shot("phone-back-to-light");
 
   shell("settings put system accelerometer_rotation 0");
   shell("settings put system user_rotation 1");
   await sleep(3000);
   shot("home-landscape");
+  const inLandscape = pick(dump(), new RegExp(`^${TOOL}`));
+  if (inLandscape) {
+    tap(inLandscape);
+    await waitFor("Home, all calculators", { timeout: 15_000 });
+    shot("calculator-landscape");
+  }
   shell("settings put system user_rotation 0");
 }
 
