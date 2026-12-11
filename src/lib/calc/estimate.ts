@@ -182,8 +182,9 @@ export type TileSize = keyof typeof TILE_SIZES;
 /** Weight of the usual bag of cement-based tile adhesive, kg. Coverage is printed on the bag. */
 export const ADHESIVE_BAG_KG = 25;
 /**
- * Density of mixed cement grout, kg per litre. The figure in grout makers' coverage
- * formulas, which range from about 1.6 to 1.8 by product.
+ * Grout allowed per litre of joint, kg. Mixed cement grout weighs about 2.0 kg per
+ * litre on makers' data sheets, and Sika's consumption formula works out to about
+ * 1.4 kg of powder per litre, so 1.7 leaves a margin.
  */
 export const GROUT_DENSITY = 1.7;
 
