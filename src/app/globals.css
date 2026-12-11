@@ -121,8 +121,9 @@
   }
 }
 
-/* The software keyboard needs the room: drop the tab bar while typing. */
-body:has(.kbd:focus) .tabbar {
+/* The software keyboard needs the room: drop the tab bar while it is up for a field.
+   NativeBridge sets data-keyboard from the height the keyboard takes. */
+:root[data-keyboard] body:has(.kbd:focus) .tabbar {
   display: none;
 }
 
