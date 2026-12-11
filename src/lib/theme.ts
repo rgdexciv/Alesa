@@ -1,9 +1,14 @@
 "use client";
 
 /** Light and dark theme, switched by `data-theme` on the root element. */
-import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { useSyncExternalStore } from "react";
 import { THEME_COLOR, THEME_KEY, type Theme } from "./theme-boot";
+
+/** Native side: android/app/src/main/java/app/alesa/civil/AppChromePlugin.java */
+const AppChrome = registerPlugin<{ setBackground(options: { color: string }): Promise<void> }>(
+  "AppChrome",
+);
 
 const listeners = new Set<() => void>();
 
@@ -11,7 +16,7 @@ function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
-/** Match the browser chrome and the Android status bar icons to the theme. */
+/** Match the browser chrome, the Android bar icons and the colour behind them to the theme. */
 export function syncSystemChrome(theme: Theme = currentTheme()): void {
   document
     .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
@@ -19,9 +24,13 @@ export function syncSystemChrome(theme: Theme = currentTheme()): void {
       meta.content = THEME_COLOR[theme];
     });
   if (Capacitor.isNativePlatform()) {
+    // In this order: setting the style puts the phone's own background back.
     SystemBars.setStyle({
       style: theme === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
-    }).catch(() => {});
+    })
+      .catch(() => {})
+      .then(() => AppChrome.setBackground({ color: THEME_COLOR[theme] }))
+      .catch(() => {});
   }
 }
 
