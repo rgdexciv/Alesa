@@ -18,6 +18,7 @@ import {
   requiredSteel,
   slabMinThickness,
   squareFooting,
+  factoredGravity,
   temperatureRatio,
 } from "./rc";
 
@@ -212,6 +213,8 @@ describe("one-way slab", () => {
     expect(slabMinThickness(3000, "both-ends", 420)).toBeCloseTo(107.1, 1);
     expect(slabMinThickness(1500, "cantilever", 420)).toBeCloseTo(150, 9);
     expect(temperatureRatio(275)).toBe(0.002);
+    expect(factoredGravity(10, 0)).toBe(14);
+    expect(factoredGravity(10, 5)).toBe(20);
     expect(temperatureRatio(420)).toBeCloseTo(0.0018, 9);
     // Grade 415 is the older name of the code's Grade 420.
     expect(temperatureRatio(415)).toBeCloseTo(0.0018, 9);

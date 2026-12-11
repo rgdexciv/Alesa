@@ -142,7 +142,8 @@ export function SlabDesign() {
       <Basis>
         <p>
           NSCP 2015 Chapter 4 (ACI 318-14), a one-metre strip spanning one way.{" "}
-          <code>wu = 1.2·D + 1.6·L</code>, with concrete at 24 kN/m³. Bar spacings are rounded
+          <code>wu</code> is the larger of <code>1.4·D</code> and <code>1.2·D + 1.6·L</code>,
+          with concrete at 24 kN/m³. Bar spacings are rounded
           down to 25 mm.
         </p>
         <p>

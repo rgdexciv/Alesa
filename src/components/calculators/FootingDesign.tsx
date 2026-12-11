@@ -138,7 +138,8 @@ export function FootingDesign() {
         </p>
         <p>
           Size from service loads: <code>area = (D + L) / allowable pressure</code>, side
-          rounded up to 0.05 m. Strength checks use <code>qu = (1.2·D + 1.6·L) / area</code>.
+          rounded up to 0.05 m. Strength checks use the larger of <code>1.4·D</code> and{" "}
+          <code>1.2·D + 1.6·L</code>, over the area.
         </p>
         <p>
           One-way shear at d from the column face: <code>φVc = 0.75 × 0.17·√f&apos;c·B·d</code>.

@@ -16,6 +16,11 @@ export const CONCRETE_UNIT_WEIGHT = 24;
 export function tableFy(fy: number): number {
   return fy === 275 ? 280 : fy === 415 ? 420 : fy;
 }
+
+/** Factored gravity load: the larger of 1.4D and 1.2D + 1.6L (NSCP 2015 Table 405.3.1). */
+export function factoredGravity(dead: number, live: number): number {
+  return Math.max(1.4 * dead, 1.2 * dead + 1.6 * live);
+}
 const ES = 200_000;
 
 /** Depth factor of the equivalent stress block. */
@@ -177,7 +182,7 @@ export interface SlabResult {
   thicknessOk: boolean;
   /** kPa */
   selfWeight: number;
-  /** Factored load 1.2D + 1.6L, kPa */
+  /** Factored load, the larger of 1.4D and 1.2D + 1.6L, kPa */
   wu: number;
   /** kN·m per metre width */
   Mu: number;
@@ -212,7 +217,7 @@ export function oneWaySlab(input: SlabInput): SlabResult | null {
   if (d <= 0) return null;
 
   const selfWeight = (CONCRETE_UNIT_WEIGHT * thickness) / 1000;
-  const wu = 1.2 * (selfWeight + input.deadLoad) + 1.6 * input.liveLoad;
+  const wu = factoredGravity(selfWeight + input.deadLoad, input.liveLoad);
   const Mu = (wu * span * span) / momentDenominator;
   const AsRequired = requiredSteel(Mu, 1000, d, fc, fy);
   if (AsRequired == null) return null;
@@ -363,7 +368,7 @@ export function squareFooting(input: FootingInput): FootingResult | null {
   const d = thickness - cover - barDiameter;
   if (d <= 0) return null;
 
-  const Pu = 1.2 * dead + 1.6 * live;
+  const Pu = factoredGravity(dead, live);
   const qu = Pu / (side * side);
   const root = Math.sqrt(fc);
   const overhang = (B - column) / 2;

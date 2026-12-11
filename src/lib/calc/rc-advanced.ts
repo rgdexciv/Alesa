@@ -5,7 +5,15 @@
  * (ACI 8.10). Units: mm, MPa, kN, kN·m unless noted.
  */
 import { isNonNeg, isPos } from "./guards";
-import { beta1, flexurePhi, requiredSteel, tableFy, temperatureRatio } from "./rc";
+import {
+  beta1,
+  CONCRETE_UNIT_WEIGHT,
+  factoredGravity,
+  flexurePhi,
+  requiredSteel,
+  tableFy,
+  temperatureRatio,
+} from "./rc";
 import { barArea } from "./rebar";
 
 const ES = 200_000;
@@ -354,7 +362,7 @@ export function twoWaySlab(input: TwoWayInput): TwoWayResult | null {
   const d = thickness - cover - barDiameter;
   if (ln <= 0 || lnAcross <= 0 || d <= 0) return null;
 
-  const wu = 1.2 * ((24 * thickness) / 1000 + input.deadLoad) + 1.6 * input.liveLoad;
+  const wu = factoredGravity((CONCRETE_UNIT_WEIGHT * thickness) / 1000 + input.deadLoad, input.liveLoad);
   const Mo = (wu * l2 * ln * ln) / 8;
   const beams = system === "beams";
 
