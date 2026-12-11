@@ -40,6 +40,27 @@ export function writeToolState(key: string, value: object): void {
   listeners.get(key)?.forEach((notify) => notify());
 }
 
+const CURRENT_PROJECT = "alesa:project";
+
+/** Id of the project last saved to, or null. Read in event handlers only: there is no storage while prerendering. */
+export function readCurrentProject(): number | null {
+  try {
+    const id = Number(window.localStorage.getItem(CURRENT_PROJECT));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCurrentProject(id: number | null): void {
+  try {
+    if (id == null) window.localStorage.removeItem(CURRENT_PROJECT);
+    else window.localStorage.setItem(CURRENT_PROJECT, String(id));
+  } catch {
+    // Storage blocked: the next save starts at "No project".
+  }
+}
+
 /**
  * `defaults` must be a module-level constant: it doubles as the prerendered
  * snapshot and as the fallback for any key missing from storage.
