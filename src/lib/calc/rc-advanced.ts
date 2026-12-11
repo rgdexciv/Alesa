@@ -5,7 +5,7 @@
  * (ACI 8.10). Units: mm, MPa, kN, kN·m unless noted.
  */
 import { isNonNeg, isPos } from "./guards";
-import { beta1, flexurePhi, requiredSteel, temperatureRatio } from "./rc";
+import { beta1, flexurePhi, requiredSteel, tableFy, temperatureRatio } from "./rc";
 import { barArea } from "./rebar";
 
 const ES = 200_000;
@@ -333,9 +333,10 @@ export interface TwoWayResult {
 /** Flat plate span-to-thickness divisor, interpolated on fy between 280, 420 and 520 MPa. */
 function flatPlateDivisor(fy: number, exterior: boolean): number {
   const table = exterior ? [33, 30, 28] : [36, 33, 31];
-  if (fy <= 280) return table[0];
-  if (fy <= 420) return table[0] + ((table[1] - table[0]) * (fy - 280)) / 140;
-  if (fy <= 520) return table[1] + ((table[2] - table[1]) * (fy - 420)) / 100;
+  const grade = tableFy(fy);
+  if (grade <= 280) return table[0];
+  if (grade <= 420) return table[0] + ((table[1] - table[0]) * (grade - 280)) / 140;
+  if (grade <= 520) return table[1] + ((table[2] - table[1]) * (grade - 420)) / 100;
   return table[2];
 }
 
@@ -413,7 +414,7 @@ export function twoWaySlab(input: TwoWayInput): TwoWayResult | null {
 
   const longClear = Math.max(ln, lnAcross) * 1000;
   const minThickness = beams
-    ? Math.max((longClear * (0.8 + fy / 1400)) / (36 + (9 * Math.max(ln, lnAcross)) / Math.min(ln, lnAcross)), 90)
+    ? Math.max((longClear * (0.8 + tableFy(fy) / 1400)) / (36 + (9 * Math.max(ln, lnAcross)) / Math.min(ln, lnAcross)), 90)
     : Math.max(longClear / flatPlateDivisor(fy, position === "end"), 125);
 
   return {

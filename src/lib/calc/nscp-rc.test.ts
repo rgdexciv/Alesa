@@ -207,11 +207,14 @@ describe("RC beam", () => {
 describe("one-way slab", () => {
   it("sets minimum thickness by support and steel grade", () => {
     expect(slabMinThickness(3000, "simple", 420)).toBeCloseTo(150, 9);
-    expect(slabMinThickness(3000, "simple", 275)).toBeCloseTo(118.9, 1);
+    // Grade 275 reads the table as Grade 280: 150 x (0.4 + 280 / 700).
+    expect(slabMinThickness(3000, "simple", 275)).toBeCloseTo(120, 9);
     expect(slabMinThickness(3000, "both-ends", 420)).toBeCloseTo(107.1, 1);
     expect(slabMinThickness(1500, "cantilever", 420)).toBeCloseTo(150, 9);
     expect(temperatureRatio(275)).toBe(0.002);
     expect(temperatureRatio(420)).toBeCloseTo(0.0018, 9);
+    // Grade 415 is the older name of the code's Grade 420.
+    expect(temperatureRatio(415)).toBeCloseTo(0.0018, 9);
   });
 
   it("designs a simply supported slab strip", () => {

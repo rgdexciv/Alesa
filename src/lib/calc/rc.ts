@@ -7,6 +7,15 @@ import { barArea } from "./rebar";
 
 /** Unit weight of reinforced concrete, kN/m³. */
 export const CONCRETE_UNIT_WEIGHT = 24;
+
+/**
+ * Yield strength to use when reading a code table. Grades 275 and 415 are the
+ * older PNS names of the bars the code calls Grade 280 and Grade 420, so the
+ * tables are read at 280 and 420. Strength calculations keep the entered value.
+ */
+export function tableFy(fy: number): number {
+  return fy === 275 ? 280 : fy === 415 ? 420 : fy;
+}
 const ES = 200_000;
 
 /** Depth factor of the equivalent stress block. */
@@ -132,12 +141,13 @@ const SPAN_DEPTH: Record<SlabSupport, number> = {
 
 /** Minimum thickness without a deflection check, mm. Span in mm. */
 export function slabMinThickness(span: number, support: SlabSupport, fy: number): number {
-  return (span / SPAN_DEPTH[support]) * (0.4 + fy / 700);
+  return (span / SPAN_DEPTH[support]) * (0.4 + tableFy(fy) / 700);
 }
 
 /** Shrinkage and temperature steel ratio on the gross section. */
 export function temperatureRatio(fy: number): number {
-  return fy < 420 ? 0.002 : Math.max((0.0018 * 420) / fy, 0.0014);
+  const grade = tableFy(fy);
+  return grade < 420 ? 0.002 : Math.max((0.0018 * 420) / grade, 0.0014);
 }
 
 export interface SlabInput {

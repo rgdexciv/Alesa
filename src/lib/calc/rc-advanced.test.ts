@@ -144,9 +144,10 @@ describe("two-way slab, direct design method", () => {
     expect(support.columnStripMoment).toBeCloseTo((0.75 * 0.65 * 211.68) / 2.5, 2);
     expect(support.beamMoment).toBe(0);
     expect(r.d).toBe(168);
-    expect(r.AsMin).toBeCloseTo(400, 9);
+    // Grade 415 reads the code tables as Grade 420: 0.0018 x 1000 x 200.
+    expect(r.AsMin).toBeCloseTo(360, 9);
     expect(r.maxSpacing).toBe(400);
-    expect(r.minThickness).toBeCloseTo(5600 / 33.107, 1);
+    expect(r.minThickness).toBeCloseTo(5600 / 33, 1);
     expect(r.thicknessOk).toBe(true);
   });
 
@@ -158,8 +159,8 @@ describe("two-way slab, direct design method", () => {
     expect(mid.columnStripMoment).toBeCloseTo((0.15 * 0.8 * 0.35 * 211.68) / 2.5, 2);
     expect(mid.middleStripMoment).toBeCloseTo((0.2 * 0.35 * 211.68) / 2.5, 2);
     expect(r.minThickness).toBeCloseTo(130.8, 0);
-    // Light moments: minimum steel governs, 12 mm at 275.
-    expect(mid.middleStripSpacing).toBe(275);
+    // Light moments: minimum steel governs, 12 mm at 300.
+    expect(mid.middleStripSpacing).toBe(300);
   });
 
   it("uses the end-span shares", () => {
