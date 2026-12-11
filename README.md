@@ -33,16 +33,42 @@ npm test             # unit tests on every formula and the steel table
 npm run typecheck
 npm run lint
 npm run build        # static export to out/, plus the offline service worker
-npm run android:apk  # build, sync into android/, assemble dist/Alesa-debug.apk
+npm run android:apk      # build, sync into android/, assemble dist/Alesa-debug.apk
+npm run android:release  # the same, signed with your own key: dist/Alesa-release.apk
 ```
 
 Building the APK needs **JDK 21** and the **Android SDK** (platform 36). Set `JAVA_HOME`
 to the JDK, or keep one under `~/.jdks/`; the build script finds it there. Gradle 8.14
 does not run on JDK 25, which is what recent Android Studio bundles.
 
-Install the APK on a phone with `adb install dist/Alesa-debug.apk`, or copy the file
-over and open it. It is a debug build signed with the debug key: fine for sideloading,
-not for a store listing.
+Install the APK on a phone with `adb install dist/Alesa-release.apk`, or copy the file
+over and open it.
+
+## Release build
+
+Hand out the release APK, not the debug one. The debug build can be inspected from a
+computer over USB and is signed with the Android debug key. The release build is not
+debuggable and carries your own signature, so Android refuses to install a copy that
+someone else has changed over the top of yours.
+
+The build reads the signing key from `~/.alesa/keystore.properties`, or from the file
+named by `ALESA_KEYSTORE_PROPERTIES`:
+
+```properties
+storeFile=/home/you/.alesa/alesa-release.jks
+storePassword=...
+keyAlias=alesa
+keyPassword=...
+```
+
+Create the keystore once with `keytool -genkeypair -storetype PKCS12 -keystore
+alesa-release.jks -alias alesa -keyalg RSA -keysize 4096 -validity 10000`. Keep both
+files out of the repository and keep a backup: an update must be signed with the same
+key, so a lost key means every user has to uninstall and install again.
+
+Signing does not hide the code. An APK is a zip file, and the calculators inside it are
+minified JavaScript that anyone can unpack and read, the same files the website serves.
+No source maps, comments, tests or TypeScript ship in either.
 
 ## Setting up from scratch
 
