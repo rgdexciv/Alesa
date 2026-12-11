@@ -124,8 +124,9 @@ export function PaintCalculator() {
           bigger container, not an addition to the gallons.
         </p>
         <p>
-          Coverage of <code>25</code> to <code>30</code> m² per 4-litre gallon per coat is typical
-          for latex on smooth primed concrete. Rough or unprimed surfaces take more. Follow the
+          Makers print about <code>30</code> to <code>35</code> m² per 4-litre gallon per coat
+          for latex topcoats, and <code>20</code> to <code>30</code> for primers, sealers and
+          elastomeric paint. The default of 25 buys a little extra. Rough or unprimed surfaces take more. Follow the
           can.
         </p>
         <p>
