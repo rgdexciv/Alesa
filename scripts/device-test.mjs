@@ -126,18 +126,39 @@ const swipeUp = () =>
 
 async function waitFor(wanted, { timeout = 30_000, scroll = false } = {}) {
   const end = Date.now() + timeout;
-  let swipes = 0;
+  let tries = 0;
   for (;;) {
     const found = pick(dump(), wanted);
     if (found) return found;
     if (Date.now() > end) return undefined;
-    if (scroll && swipes++ < 8) swipeUp();
-    else await sleep(700);
+    // Give the page two looks before scrolling it, and stop after eight swipes.
+    if (scroll && ++tries > 2 && tries <= 10) swipeUp();
+    await sleep(700);
   }
 }
 
+const middle = (node) => (node.y1 + node.y2) / 2;
 const tap = (node) =>
-  shell(`input tap ${Math.round((node.x1 + node.x2) / 2)} ${Math.round((node.y1 + node.y2) / 2)}`);
+  shell(`input tap ${Math.round((node.x1 + node.x2) / 2)} ${Math.round(middle(node))}`);
+
+/**
+ * Finds a control further down the page and brings it clear of the tab bar.
+ * The tree reports a control as on screen even where the fixed tab bar covers it,
+ * and a tap there would land on a tab.
+ */
+async function reach(wanted) {
+  let found = await waitFor(wanted, { scroll: true });
+  for (let nudges = 0; found && nudges < 5; nudges++) {
+    const bar = pick(dump(), "Estimate");
+    if (!bar || middle(found) < bar.y1 - 24) break;
+    shell(
+      `input swipe ${width / 2} ${Math.round(height * 0.6)} ${width / 2} ${Math.round(height * 0.45)} 250`,
+    );
+    await sleep(700);
+    found = pick(dump(), wanted);
+  }
+  return found;
+}
 
 /** Saves what the screen shows and the tree behind it. */
 function shot(name) {
@@ -217,31 +238,35 @@ async function run() {
     keyboardState(),
   );
 
-  // 3. The save sheet.
-  tap(need(await waitFor("Save to history", { scroll: true }), "Save to history"));
+  // 3. The save sheet. The page is scrolled by now, so the Save button, not the
+  // header, tells whether the calculator is still the page showing.
+  tap(need(await reach("Save to history"), "Save to history"));
   check("save sheet opens", Boolean(await waitFor("Save to project", { timeout: 15_000 })));
   shot("sheet");
   key(BACK);
   await sleep(1500);
   const afterBack = dump();
   const sheetClosed = !pick(afterBack, "Save to project");
-  const onTool = Boolean(pick(afterBack, "Home, all calculators"));
+  const onTool = Boolean(pick(afterBack, "Save to history"));
   check(
     "Back closes the save sheet and stays on the calculator",
     sheetClosed && onTool,
-    `sheet ${sheetClosed ? "closed" : "still open"}, ${onTool ? "calculator showing" : "calculator not showing"}`,
+    `sheet ${sheetClosed ? "closed" : "still open"}, ${
+      onTool ? "calculator showing" : pick(afterBack, "Saved calculations") ? "went to the home screen" : "calculator not showing"
+    }`,
   );
   if (!sheetClosed) {
     tap(need(pick(afterBack, "Cancel"), "Cancel"));
     await sleep(1000);
   }
-  if (!pick(dump(), "Home, all calculators")) {
-    note("recovery", "opening the calculator again");
-    await openTool();
+  if (!pick(dump(), "Save to history")) {
+    note("recovery", "opening the calculator again from its tab");
+    tap(need(await waitFor("Estimate"), "Estimate tab"));
+    need(await waitFor("Home, all calculators"), "The calculator");
   }
 
   // 4. Save to a new project, typing its name with the keyboard open.
-  tap(need(await waitFor("Save to history", { scroll: true }), "Save to history"));
+  tap(need(await reach("Save to history"), "Save to history"));
   tap(need(await waitFor(/^New project/, { timeout: 15_000 }), "New project"));
   const nameField = need(await waitFor(isField, { timeout: 15_000 }), "Project name field");
   await sleep(1500);
