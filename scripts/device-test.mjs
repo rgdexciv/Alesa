@@ -74,7 +74,7 @@ const decode = (value) =>
     .replace(/&amp;/g, "&");
 
 /** Reads the accessibility tree: one entry for each node that is on screen. */
-function dump() {
+function dump(retries = 3) {
   tree = adb(
     "exec-out",
     "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml",
@@ -96,6 +96,15 @@ function dump() {
       y2,
       area: Math.max(0, x2 - x1) * Math.max(0, y2 - y1),
     });
+  }
+  // A slow emulator's own launcher can hang and cover the app with "isn't responding".
+  const hung = nodes.find((node) => /isn't responding/.test(node.text));
+  const wait = hung && nodes.find((node) => node.text === "Wait");
+  if (wait && retries > 0) {
+    note("system dialog dismissed", hung.text);
+    tap(wait);
+    shell("sleep 2");
+    return dump(retries - 1);
   }
   return nodes;
 }
