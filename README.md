@@ -155,8 +155,11 @@ Built for reading in sunlight with gloves on.
 W and H section properties are computed from the rolled dimensions and unit mass, and a
 test checks them against handbook values. Estimating factors were checked against page scans of Fajardo, Simplified Construction
 Estimate, 2000 Edition. Load combinations, seismic and wind factors and the bearing table
-were checked against a scan of NSCP 2015 Volume 1, first printing; later errata were not
-checked. Reinforced concrete formulas follow ACI 318-14, which NSCP 2015 adopts.
+were checked against a scan of NSCP 2015 Volume 1, first printing. Reinforced concrete
+formulas were compared with Chapter 4 of the same scan. ASEP published no list of the changes
+in the 2019 second printing; the two that are known are applied, the special moment frame
+beam width (200 mm) and column side (250 mm). Paint and tile adhesive defaults sit inside the
+ranges printed by makers that sell in the Philippines.
 
 This app is a calculation aid, not a design check. Verify anything safety-critical
 against the governing code and a qualified engineer.
