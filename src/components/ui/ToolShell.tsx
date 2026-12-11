@@ -2,8 +2,11 @@
 
 import { Check, RotateCcw, Save } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { saveToHistory } from "@/lib/db";
+import { db, saveToHistory } from "@/lib/db";
+import type { Project } from "@/lib/projects";
+import { readCurrentProject, writeCurrentProject } from "@/lib/store";
 import { Button } from "./Button";
+import { ProjectSheet } from "./ProjectSheet";
 
 interface ToolShellProps {
   title: string;
@@ -29,19 +32,44 @@ export function ToolShell({
   hero,
   children,
 }: ToolShellProps) {
-  const [saved, setSaved] = useState<"idle" | "saved" | "failed">("idle");
+  /** Set while the user picks a project: every project, and the one last saved to. */
+  const [choosing, setChoosing] = useState<{ projects: Project[]; current: number | null } | null>(
+    null,
+  );
+  const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const save = async () => {
+  const choose = async () => {
+    let projects: Project[] = [];
+    try {
+      projects = await db.projects.toArray();
+    } catch {
+      // Storage blocked: the sheet still opens, and the save reports the failure.
+    }
+    setChoosing({ projects, current: readCurrentProject() });
+  };
+
+  const save = async (project: Project | null) => {
     if (!summary) return;
     try {
-      await saveToHistory({ path, title, summary, storeKey, state });
-      setSaved("saved");
+      await saveToHistory({
+        path,
+        title,
+        summary,
+        storeKey,
+        state,
+        ...(project && { projectId: project.id }),
+      });
+      writeCurrentProject(project?.id ?? null);
+      setOutcome({
+        ok: true,
+        text: project ? `Saved to ${project.name}.` : "Saved on this device.",
+      });
     } catch {
-      setSaved("failed");
+      setOutcome({ ok: false, text: "Could not save. Storage may be full or blocked." });
     }
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setSaved("idle"), 2500);
+    timer.current = setTimeout(() => setOutcome(null), 2500);
   };
 
   return (
@@ -53,17 +81,17 @@ export function ToolShell({
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <Button
             variant="solid"
-            onClick={save}
+            onClick={choose}
             disabled={!summary}
             icon={
-              saved === "saved" ? (
+              outcome?.ok ? (
                 <Check aria-hidden="true" className="size-5" />
               ) : (
                 <Save aria-hidden="true" className="size-5" />
               )
             }
           >
-            {saved === "saved" ? "Saved" : "Save to history"}
+            {outcome?.ok ? "Saved" : "Save to history"}
           </Button>
           <Button onClick={onReset} icon={<RotateCcw aria-hidden="true" className="size-5" />}>
             Reset
@@ -71,10 +99,19 @@ export function ToolShell({
         </div>
         {/* Empty until there is something to say, so the update is announced. */}
         <p role="status" className="-mt-3 min-h-6 text-label font-semibold">
-          {saved === "saved" && "Saved on this device."}
-          {saved === "failed" && "Could not save. Storage may be full or blocked."}
+          {outcome?.text}
         </p>
       </div>
+      {choosing && (
+        <ProjectSheet
+          heading="Save to project"
+          confirmLabel="Save"
+          projects={choosing.projects}
+          initial={choosing.current}
+          onConfirm={save}
+          onClose={() => setChoosing(null)}
+        />
+      )}
     </main>
   );
 }
