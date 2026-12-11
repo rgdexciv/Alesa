@@ -94,7 +94,7 @@ describe("splices to NSCP 2015", () => {
   });
 
   it("develops a standard hook", () => {
-    expect(hookDevelopment(16, 20.7, 415)).toBeCloseTo(350.3, 0);
+    expect(hookDevelopment(16, 20.7, 415)).toBeCloseTo(350.0, 0);
     expect(hookDevelopment(10, 41.4, 230)).toBe(150);
   });
 

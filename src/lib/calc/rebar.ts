@@ -136,7 +136,8 @@ export function compressionLap(diameter: number, fc: number, fy: number): number
 
 /** Development length of a standard hook in tension ldh, mm (ACI 318-14 25.4.3). */
 export function hookDevelopment(diameter: number, fc: number, fy: number, epoxy = false): number {
-  const ldh = ((0.24 * (epoxy ? 1.2 : 1) * fy) / Math.sqrt(fc)) * diameter;
+  // NSCP 2015 425.4.3.1(a) prints the factor as 1/4.17.
+  const ldh = (((epoxy ? 1.2 : 1) * fy) / (4.17 * Math.sqrt(fc))) * diameter;
   return Math.max(ldh, 8 * diameter, 150);
 }
 
