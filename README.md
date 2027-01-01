@@ -10,6 +10,37 @@ fetched at runtime: every formula, font and section table ships inside the app.
 - **Android (APK):** [Download `Alesa-release.apk` (v0.1.0, 6.0 MB)](https://github.com/rgdexciv/Alesa/releases/latest/download/Alesa-release.apk) — signed standalone release. Open the file on your device to install (allow unknown sources if prompted). All builds are on the [Releases page](https://github.com/rgdexciv/Alesa/releases).
 - **Web / PWA:** [alesa-rho.vercel.app](https://alesa-rho.vercel.app) — works in any browser (iOS, Android, desktop) and caches itself for offline use.
 
+## Preview
+
+| Home & Sections | Concrete Mix Estimator | Beam Shear & Moment Diagrams | NSCP 2015 RC Beam (Dark Mode) |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01-home.png" alt="Alesa home screen listing civil engineering calculators" width="210" /> | <img src="docs/screenshots/02-concrete-mix.png" alt="Concrete mix estimator showing live cement, sand, and gravel results" width="210" /> | <img src="docs/screenshots/03-beam-diagrams.png" alt="Beam analysis with sticky results and shear and bending moment diagrams" width="210" /> | <img src="docs/screenshots/04-rc-beam-dark.png" alt="RC beam check in high-contrast dark mode" width="210" /> |
+
+## Key Features
+
+- **33 calculators across 8 sections** — Concrete & Masonry, Estimating, Structural, NSCP Design, Earthwork & Geotechnical, Hydraulics, Surveying, and Units.
+- **Built for Philippine practice** — references NSCP 2015 (ACI 318-14 / ASCE 7-10), PNS 49 rebar grades, DPWH runoff coefficients, Fajardo estimating tables, and 153 steel sections (AISC, JIS, local angles & C-purlins).
+- **100% offline, zero accounts** — every formula, font, and section table ships inside the app. No runtime API calls, no login, no telemetry.
+- **Live results, no submit buttons** — answers recompute on every keystroke and stay pinned at the top of the screen above the mobile keyboard.
+- **Project-organized history** — save any calculation with its inputs into named projects (stored locally in IndexedDB), filter by project, and move or rename saves anytime.
+- **Readable on site** — pure black/white contrast in light and dark themes, Atkinson Hyperlegible fonts, safety-yellow accent reserved strictly for computed answers, and 56 px minimum touch targets.
+
+## Quick Walkthrough
+
+1. **Pick a calculator** from the home screen or jump across the five bottom tabs: **Estimate**, **Structure**, **Site**, **Survey**, and **Units**.
+2. **Enter site values** — inputs use large, unit-labeled fields and segmented toggles. The yellow result card updates immediately as you type and stays visible while scrolling (e.g., down to the beam shear/moment diagrams and section picker).
+3. **Save to a project** — tap Save on any result to file it under your last-used project, another existing project, or a brand-new one named on the spot.
+4. **Review or switch modes** — open **History** from the top bar to revisit past runs, or tap the moon/sun button to toggle high-contrast light and dark themes.
+
+## How It Works
+
+- **Pure TypeScript calculation engine (`src/lib/calc/`)** — every engineering formula and lookup table lives in framework-free functions covered by Vitest unit tests, including handbook checks on steel section properties.
+- **Static Next.js shell (`output: "export"`)** — pages compile into a flat `out/` bundle with zero server dependency.
+- **Two distribution targets from one build** — **Capacitor** wraps `out/` directly inside the standalone Android APK, while `scripts/build-sw.mjs` generates a precaching service worker (`out/sw.js`) so the Vercel web app works offline as a PWA.
+- **On-device persistence** — active calculator inputs stay in `localStorage`, and saved results/projects are stored in IndexedDB via Dexie.
+
+## Calculators
+
 | Section | Calculators |
 | --- | --- |
 | Concrete & Masonry | Concrete mix by class AA to C, rebar lap splices, CHB wall (blocks, mortar, plaster, rebar) |
