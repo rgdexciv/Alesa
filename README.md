@@ -5,6 +5,11 @@ An offline civil engineering field calculator for Android, set up for Philippine
 sections, built with Next.js and packaged as a standalone APK with Capacitor. Nothing is
 fetched at runtime: every formula, font and section table ships inside the app.
 
+## Download
+
+- **Android (APK):** [Download `Alesa-release.apk` (v0.1.0, 6.0 MB)](https://github.com/rgdexciv/Alesa/releases/latest/download/Alesa-release.apk) — signed standalone release. Open the file on your device to install (allow unknown sources if prompted). All builds are on the [Releases page](https://github.com/rgdexciv/Alesa/releases).
+- **Web / PWA:** [alesa-rho.vercel.app](https://alesa-rho.vercel.app) — works in any browser (iOS, Android, desktop) and caches itself for offline use.
+
 | Section | Calculators |
 | --- | --- |
 | Concrete & Masonry | Concrete mix by class AA to C, rebar lap splices, CHB wall (blocks, mortar, plaster, rebar) |
